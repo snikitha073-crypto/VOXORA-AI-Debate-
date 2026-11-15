@@ -164,7 +164,7 @@ async function loadLeaders(){
    const rank=Number(p.rank)||i+1;
    const xp=Number(p.xp)||0;
    const leagueName=String(p.league||getLeague(xp));
-   const pic=p.avatar_url?'<img class="leader-avatar" src="'+esc(p.avatar_url)+'" alt="">':'<span class="leader-avatar" style="'+portraitStyle(p.avatar_choice)+'"></span>';
+   const pic='<img class="leader-avatar" src="'+esc(p.avatar_url||avatarPath(p.avatar_choice))+'" alt="">';
    tr.innerHTML='<td><b class="rank-number">#'+rank+'</b></td><td><div class="leader-player">'+pic+'<span><b>'+esc(p.display_name||'Debater')+'</b><small>@'+esc(p.username||'player')+'</small></span></div></td><td><span class="league-badge '+leagueName.toLowerCase()+'">'+esc(leagueName)+'</span></td><td><b>'+xp.toLocaleString()+'</b> XP</td>';
    return tr;
   }));
