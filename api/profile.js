@@ -6,8 +6,12 @@ export default async function(req,res){
  if(req.method==='GET'){
   const username=(String(user.email||'player').split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,18)||'player')+'_'+String(user.id).slice(-4);
   await db.query('INSERT INTO voxora_profiles(user_id,username,display_name) VALUES($1,$2,$3) ON CONFLICT(user_id) DO NOTHING',[user.id,username,String(user.name||'Debater').slice(0,32)]);
-  const q=await db.query('SELECT username,display_name,avatar_choice,avatar_key,created_at FROM voxora_profiles WHERE user_id=$1',[user.id]);
+  const q=await db.query(`SELECT p.username,p.display_name,p.avatar_choice,p.avatar_key,p.created_at,
+   COALESCE(SUM(d.turns),0)::int AS turns,(COALESCE(SUM(d.turns),0)*10)::int AS xp
+   FROM voxora_profiles p LEFT JOIN voxora_debates d ON d.user_id=p.user_id
+   WHERE p.user_id=$1 GROUP BY p.user_id,p.username,p.display_name,p.avatar_choice,p.avatar_key,p.created_at`,[user.id]);
   const p=q.rows[0]; const avatar_url=p.avatar_key?await storage.url(p.avatar_key):null;
+  p.league=p.xp>=1500?'Gold':p.xp>=500?'Silver':'Bronze';
   await db.query("INSERT INTO voxora_activity(user_id,event_type,detail) VALUES($1,'visit','Opened VOXORA')",[user.id]);
   return res.json({profile:{...p,avatar_url},email:user.email});
  }
