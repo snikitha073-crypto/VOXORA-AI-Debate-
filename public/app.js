@@ -141,7 +141,46 @@ $('avatarFile').addEventListener('change',()=>{
  document.querySelectorAll('.avatar-option').forEach(x=>x.classList.remove('selected'));
 });
 async function loadLeaders(){
- try{const r=await fetch('/api/leaderboard',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error);const all=(d.leaders||[]).slice().sort((a,b)=>Number(b.xp)-Number(a.xp)||String(a.username).localeCompare(String(b.username)));const league=String(state.leagueFilter||'All');const rows=league.toLowerCase()==='all'?all:all.filter(p=>String(p.league).toLowerCase()===league.toLowerCase());$('leaders').replaceChildren(...rows.map(p=>{const tr=document.createElement('tr');const pic=p.avatar_url?'<img class="leader-avatar" src="'+p.avatar_url+'" alt="">':'<span class="leader-avatar" style="'+portraitStyle(p.avatar_choice)+'"></span>';tr.innerHTML='<td><b class="rank-number">#'+p.rank+'</b></td><td><div class="leader-player">'+pic+'<span><b>'+esc(p.display_name)+'</b><small>@'+esc(p.username)+'</small></span></div></td><td><span class="league-badge '+p.league.toLowerCase()+'">'+p.league+'</span></td><td><b>'+p.xp.toLocaleString()+'</b> XP</td>';return tr;}));if(!rows.length)$('leaders').innerHTML='<tr><td colspan="4">No players in this league yet. Be the first to climb!</td></tr>';const me=all.find(p=>p.username===state.profile.username);if(me){$('statRank').textContent='#'+me.rank;$('statLeague').textContent=me.league;$('statXp').textContent=me.xp;state.xp=Number(me.xp)||0;state.turns=Number(me.turns)||0;$('topXp').textContent=state.xp.toLocaleString()+' XP';$('statBattles').textContent=state.turns;$('statLeague').textContent=me.league;updateLeagueProgress(state.xp);}}catch(e){$('leaders').innerHTML='<tr><td colspan="4">Leaderboard will appear once players start debating.</td></tr>';}
+ const body=$('leaders');
+ body.innerHTML='<tr><td colspan="4">Loading the arena rankings…</td></tr>';
+ let all=[];
+ try{
+  const r=await fetch('/api/leaderboard?refresh='+Date.now(),{cache:'no-store',credentials:'same-origin'});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||'Leaderboard request failed (HTTP '+r.status+').');
+  if(!Array.isArray(d.leaders))throw new Error('Leaderboard response did not contain a players list.');
+  all=d.leaders.slice().sort((a,b)=>(Number(b.xp)||0)-(Number(a.xp)||0)||String(a.username||'').localeCompare(String(b.username||'')));
+ }catch(e){
+  body.innerHTML='<tr><td colspan="4">Could not load leaderboard: '+esc(e.message||'Please refresh and try again.')+'</td></tr>';
+  return;
+ }
+ const league=String(state.leagueFilter||'All');
+ const rows=league.toLowerCase()==='all'?all:all.filter(p=>String(p.league||getLeague(p.xp)).toLowerCase()===league.toLowerCase());
+ if(!rows.length){
+  body.innerHTML='<tr><td colspan="4">No players in this league yet. Be the first to climb!</td></tr>';
+ }else{
+  body.replaceChildren(...rows.map((p,i)=>{
+   const tr=document.createElement('tr');
+   const rank=Number(p.rank)||i+1;
+   const xp=Number(p.xp)||0;
+   const leagueName=String(p.league||getLeague(xp));
+   const pic=p.avatar_url?'<img class="leader-avatar" src="'+esc(p.avatar_url)+'" alt="">':'<span class="leader-avatar" style="'+portraitStyle(p.avatar_choice)+'"></span>';
+   tr.innerHTML='<td><b class="rank-number">#'+rank+'</b></td><td><div class="leader-player">'+pic+'<span><b>'+esc(p.display_name||'Debater')+'</b><small>@'+esc(p.username||'player')+'</small></span></div></td><td><span class="league-badge '+leagueName.toLowerCase()+'">'+esc(leagueName)+'</span></td><td><b>'+xp.toLocaleString()+'</b> XP</td>';
+   return tr;
+  }));
+ }
+ const username=state.profile&&state.profile.username;
+ const me=all.find(p=>username&&p.username===username);
+ if(me){
+  const xp=Number(me.xp)||0,turns=Number(me.turns)||0;
+  $('statRank').textContent='#'+me.rank;
+  $('statLeague').textContent=me.league||getLeague(xp);
+  $('statXp').textContent=xp.toLocaleString();
+  state.xp=xp;state.turns=turns;
+  $('topXp').textContent=xp.toLocaleString()+' XP';
+  $('statBattles').textContent=turns;
+  updateLeagueProgress(xp);
+ }
 }
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function loadHistory(){
