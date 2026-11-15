@@ -33,3 +33,11 @@
 .rival-art .rival-face{display:block;width:190px;height:190px;flex:0 0 190px;background-size:300% 200%!important;background-repeat:no-repeat!important}
 .rival-portrait{width:135px!important;height:135px!important;margin:0 auto;background-size:300% 200%!important;flex:0 0 135px}
 @media(max-width:650px){.rival-art{height:112px!important}.rival-art .rival-face{width:112px;height:112px;flex-basis:112px}}
+/* Individual portrait assets from the Lovable source project */
+.rival-art .rival-face{width:100%!important;height:100%!important;max-width:190px;max-height:190px;object-fit:cover;object-position:center top;border-radius:12px;background:none}
+.rival-portrait{overflow:hidden!important;display:flex!important;align-items:center;justify-content:center}
+.rival-portrait img{display:block;width:100%;height:100%;object-fit:cover;object-position:center top;border-radius:13px}
+.avatar-option{padding:0!important;overflow:hidden;display:block;background:#201b32!important}
+.avatar-option img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;border-radius:10px}
+.avatar-option.selected{outline:2px solid var(--cyan);outline-offset:1px}
+.profile-avatar img{object-fit:cover}

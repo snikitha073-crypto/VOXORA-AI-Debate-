@@ -6,10 +6,10 @@ const rivals=[
 {id:'elyndra',name:'Elyndra',role:'The Scholar',level:5,difficulty:'Master',emoji:'📚',glow:'#f0c36a',desc:'Evidence-minded and curious, brings context and asks precise questions.'},
 {id:'obsidian',name:'Obsidian',role:'The Paradox',level:6,difficulty:'Legend',emoji:'♾️',glow:'#ad7bff',desc:'A visionary who explores unexpected angles, edge cases and hidden assumptions.'}
 ];
-const avatarChoices=[1,2,3,4,5,6];
+const avatarChoices=Array.from({length:12},(_,i)=>i+1);
 const avatarGlow=['#4778cc','#9c70ff','#55d9dc','#ff714e','#f0c36a','#ad7bff'];
 const portraitPositions=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'];
-function portraitStyle(n){return 'display:block;background-image:url(/voxora-rivals.jpg?v=10);background-size:300% 200%;background-position:'+portraitPositions[(Math.max(1,Math.min(6,Number(n)||1))-1)]+';background-repeat:no-repeat;'}
+function avatarPath(n){return '/images/avatars/profile_'+String(Math.max(1,Math.min(12,Number(n)||1))).padStart(2,'0')+'.webp';} function opponentPath(id){return '/images/opponents/'+(rivals.some(r=>r.id===id)?id:'aetheris')+'.webp';}
 const topicNames={school:'School Reimagined',ai:'AI vs Human Creativity',heroes:'Heroes & Role Models',future:'Future Worlds',games:'Gaming & Learning',environment:'Environment & Cities',books:'Books vs Tablets',uniforms:'School Uniforms',homework:'Homework: More or Less?',online:'Online vs Classroom Learning',pets:'Pets: Yes or No?',sports:'Team vs Individual Sports',music:'Music While Studying',social:'Social Media: Good or Bad?',electric:'Electric vs Petrol Cars',city:'City vs Village Life',breaks:'Longer School Breaks',canteen:'Healthy School Canteens',travel:'Travel vs Staying Home',ebooks:'E-books vs Paper Books',group:'Group Study vs Solo Study',space:'Space Exploration'};
 const pairedPositions={ai:['AI','Human creativity'],books:['Printed books','Tablets'],online:['Online learning','Classroom learning'],sports:['Team sports','Individual sports'],music:['Listening to music','Studying in silence'],electric:['Electric cars','Petrol cars'],city:['City life','Village life'],travel:['Travelling','Staying home'],ebooks:['E-books','Paper books'],group:['Group study','Studying alone'],homework:['More homework','Less homework'],pets:['Having pets','Not having pets'],social:['Social media is good','Social media is bad'],heroes:['Superheroes','Ordinary people'],games:['Gaming','Learning'],environment:['Environment','Cities']};
 const $=id=>document.getElementById(id);
@@ -25,16 +25,15 @@ document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.addEventListener(
 document.querySelectorAll('.league-tab').forEach(b=>b.addEventListener('click',()=>{state.leagueFilter=b.dataset.league;document.querySelectorAll('.league-tab').forEach(x=>x.classList.toggle('active',x===b));loadLeaders();}));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.go)));
 function renderRivals(target){
- $(target).replaceChildren(...rivals.map(r=>{const b=document.createElement('button');b.className='rival-card';b.style.setProperty('--glow',r.glow);const pos=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'][rivals.findIndex(x=>x.id===r.id)];b.innerHTML='<div class="rival-art"><span class="rival-face" style="'+portraitStyle(r.level)+'"></span></div><div class="rival-info"><small>'+r.role+'</small><h3>'+r.name+'</h3><p>'+r.desc+'</p><span class="level-pill">'+r.difficulty+'</span></div>';b.addEventListener('click',()=>{state.character=r.id;$('rivalSelect').value=r.id;updateRivalPanel();nav('arena');});return b;}));
+ $(target).replaceChildren(...rivals.map(r=>{const b=document.createElement('button');b.className='rival-card';b.style.setProperty('--glow',r.glow);const pos=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'][rivals.findIndex(x=>x.id===r.id)];b.innerHTML='<div class="rival-art"><img class="rival-face" src="'+opponentPath(r.id)+'" alt="'+r.name+' — '+r.role+'" loading="lazy"></div><div class="rival-info"><small>'+r.role+'</small><h3>'+r.name+'</h3><p>'+r.desc+'</p><span class="level-pill">'+r.difficulty+'</span></div>';b.addEventListener('click',()=>{state.character=r.id;$('rivalSelect').value=r.id;updateRivalPanel();nav('arena');});return b;}));
 }
 function avatarMarkup(choice){return ''}
 function setPicture(el,profile){
  if(!el)return;
- if(profile&&profile.avatar_url){el.innerHTML='<img src="'+profile.avatar_url+'" alt="Profile avatar">';el.style.backgroundImage='none';}
- else{el.innerHTML='';el.style.cssText+=';'+portraitStyle(profile?.avatar_choice||state.avatar||1);}
+ el.innerHTML='<img src="'+(profile&&profile.avatar_url?profile.avatar_url:avatarPath(profile?.avatar_choice||state.avatar||1))+'" alt="Profile avatar">';el.style.backgroundImage='none';
 }
 function applyProfile(p){
- state.profile=p;state.avatar=Math.max(1,Math.min(6,Number(p.avatar_choice)||1));state.xp=Number(p.xp)||0;state.turns=Number(p.turns)||0;
+ state.profile=p;state.avatar=Math.max(1,Math.min(12,Number(p.avatar_choice)||1));state.xp=Number(p.xp)||0;state.turns=Number(p.turns)||0;
  $('topXp').textContent=state.xp.toLocaleString()+' XP';$('statXp').textContent=state.xp.toLocaleString();$('statBattles').textContent=state.turns;
  $('statLeague').textContent=p.league||getLeague(state.xp);updateLeagueProgress(state.xp);
  $('sideName').textContent=p.display_name;$('sideHandle').textContent='@'+p.username;
@@ -45,7 +44,11 @@ function applyProfile(p){
 async function init(){
  try{
   const s=await window.hatchable.auth.getSession();
-  if(!s||!s.user){location.replace('/login?next='+encodeURIComponent('/'));return;}
+  if(!s||!s.user||sessionStorage.getItem('voxora_session_verified')!=='1'){
+   if(s&&s.user)await window.hatchable.auth.signOut();
+   sessionStorage.removeItem('voxora_session_verified');
+   location.replace('/login?next='+encodeURIComponent('/'));return;
+  }
   const r=await fetch('/api/profile');const d=await r.json();if(!r.ok)throw new Error(d.error||'Profile unavailable');applyProfile(d.profile);
   renderRivals('homeRivals');renderRivals('allRivals');
   $('rivalSelect').innerHTML=rivals.map(r=>'<option value="'+r.id+'">'+r.name+' — '+r.role+'</option>').join('');
@@ -55,11 +58,11 @@ async function init(){
  }catch(e){toast(e.message||'Could not load profile.');}
 }
 function renderAvatars(){
- $('avatarGrid').replaceChildren(...avatarChoices.map((n,i)=>{const b=document.createElement('button');b.type='button';b.className='avatar-option'+(n===state.avatar?' selected':'');b.style.cssText=portraitStyle(n);b.title='Anime avatar '+n;b.setAttribute('aria-label','Anime avatar '+n);b.addEventListener('click',()=>{state.avatar=n;state.customUrl=false;state.avatarChoiceChanged=true;$('avatarFile').value='';document.querySelectorAll('.avatar-option').forEach((x,j)=>x.classList.toggle('selected',j===i));$('profileAvatar').innerHTML='';$('profileAvatar').style.cssText+=';'+portraitStyle(n);});return b;}));
+ $('avatarGrid').replaceChildren(...avatarChoices.map((n,i)=>{const b=document.createElement('button');b.type='button';b.className='avatar-option'+(n===state.avatar?' selected':'');const img=document.createElement('img');img.src=avatarPath(n);img.alt='Anime avatar '+n;img.loading='lazy';b.append(img);b.title='Anime avatar '+n;b.setAttribute('aria-label','Anime avatar '+n);b.addEventListener('click',()=>{state.avatar=n;state.customUrl=false;state.avatarChoiceChanged=true;$('avatarFile').value='';document.querySelectorAll('.avatar-option').forEach((x,j)=>x.classList.toggle('selected',j===i));setPicture($('profileAvatar'),{avatar_choice:n});});return b;}));
 }
 function updateRivalPanel(){
  const r=rivals.find(x=>x.id===$('rivalSelect').value)||rivals[0];state.character=r.id;
- const idx=rivals.findIndex(x=>x.id===r.id);$('battlePortrait').textContent='';$('battlePortrait').style.backgroundImage='url(/voxora-rivals.jpg?v=10)';$('battlePortrait').style.backgroundSize='300% 200%';$('battlePortrait').style.backgroundPosition=portraitPositions[idx];$('battlePortrait').style.backgroundRepeat='no-repeat';
+ $('battlePortrait').replaceChildren(Object.assign(document.createElement('img'),{src:opponentPath(r.id),alt:r.name+' — '+r.role}));$('battlePortrait').style.backgroundImage='none';
  $('battleName').textContent=r.name;$('battleRole').textContent=r.role+' · '+r.difficulty;$('battleLevel').parentElement.hidden=true;
 }
 $('rivalSelect').addEventListener('change',updateRivalPanel);
