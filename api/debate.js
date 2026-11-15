@@ -1,4 +1,4 @@
-import { ai, db } from 'hatchable';
+import { config, db } from 'hatchable';
 export const methods=['POST'];
 export const access='user';
 const rivals={
@@ -23,10 +23,36 @@ Difficulty: ${difficulty}. Easy is welcoming; normal is balanced; hard is rigoro
 Reply in 70-120 words. Address the strongest point, point out one assumption or weakness respectfully, give one counterargument, and end with one challenging question. Add a final line exactly formatted "COACH TIP: " plus one practical suggestion for the player's next argument.
 Never insult, threaten, discriminate, sexualise, or encourage dangerous acts. Do not ask for personal information. Never invent statistics or pretend sources are verified. Focus on ideas, respect the player, and do not claim to be human.`;
  try{
-  const result=await ai.generateText({purpose:'voxora-debate-turn',model:'gpt',system,prompt:`Previous turns:\n${history.map(t=>(t.speaker==='player'?'PLAYER':r.name.toUpperCase())+': '+t.text).join('\n')}\n\nPLAYER'S ARGUMENT:\n${b.argument.trim()}\n\nRespond as ${r.name}.`,maxTokens:420,signal:AbortSignal.timeout(45000)});
-  if(!result.text||result.finishReason==='length') return res.status(502).json({error:'The rival could not finish that reply. Try again.'});
+  const apiKey=await config.get('GROQ_API_KEY');
+  const prompt=`Previous turns:
+${history.map(t=>(t.speaker==='player'?'PLAYER':r.name.toUpperCase())+': '+t.text).join('\n')}
+
+PLAYER'S ARGUMENT:
+${b.argument.trim()}
+
+Respond as ${r.name}.`;
+  const response=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+   method:'POST',
+   headers:{'Authorization':`Bearer ${apiKey}`,'Content-Type':'application/json'},
+   body:JSON.stringify({model:'llama-3.3-70b-versatile',messages:[{role:'system',content:system},{role:'user',content:prompt}],max_tokens:420,temperature:0.7}),
+   signal:AbortSignal.timeout(45000)
+  });
+  if(!response.ok){
+   const detail=await response.text();
+   console.error('VOXORA Groq error',response.status,detail.slice(0,500));
+   if(response.status===401)return res.status(503).json({error:'The Groq API key was rejected. Please check the key in Hatchable Setup.'});
+   if(response.status===429)return res.status(503).json({error:'Groq rate limit reached. Please wait a moment and try again.'});
+   return res.status(502).json({error:'The AI rival service is temporarily unavailable. Please try again.'});
+  }
+  const data=await response.json();
+  const reply=data.choices?.[0]?.message?.content?.trim();
+  if(!reply||data.choices?.[0]?.finish_reason==='length')return res.status(502).json({error:'The rival could not finish that reply. Try again.'});
   await db.query('INSERT INTO voxora_debates(user_id,opponent_id,topic_id,turns) VALUES($1,$2,$3,1)',[req.user.id,b.character,b.topic]);
   await db.query("INSERT INTO voxora_activity(user_id,event_type,detail) VALUES($1,'debate','Debated '+$2+' on '+$3)",[req.user.id,r.name,b.topic]);
-  return res.json({reply:result.text,character:r.name});
- }catch(e){console.error('VOXORA AI error',e&&e.message);const msg=String(e&&e.message||'');if(/invalid_api_key|Incorrect API key|401/i.test(msg))return res.status(503).json({error:'An OpenAI API key is configured, but OpenAI rejected it. The owner should check that the key is copied correctly, active, and belongs to the intended OpenAI project.'});if(/insufficient_quota|credit_balance_exhausted|no credits remaining|quota/i.test(msg))return res.status(503).json({error:'VOXORA is connected to OpenAI GPT, but the API account has no credits remaining. The owner must add credits in OpenAI API Billing.'});if(/API key|provider|credential/i.test(msg))return res.status(503).json({error:'VOXORA needs an OpenAI API key. The owner can add one securely in Hatchable Project Settings → AI keys.'});return res.status(502).json({error:'Your rival could not respond just now. Please try again.'});}
+  return res.json({reply,character:r.name});
+ }catch(e){
+  console.error('VOXORA Groq error',e&&e.message);
+  if(/GROQ_API_KEY|setup|required secret/i.test(String(e&&e.message||'')))return res.status(503).json({error:'VOXORA needs its Groq API key. Add GROQ_API_KEY in the Hatchable Setup tab.'});
+  return res.status(502).json({error:'Your rival could not respond just now. Please try again.'});
+ }
 }
