@@ -6,7 +6,7 @@ export default async function(req,res){
  COALESCE(SUM(d.turns),0)::int AS turns,(COALESCE(SUM(d.turns),0)*10)::int AS xp
  FROM voxora_profiles p LEFT JOIN voxora_debates d ON d.user_id=p.user_id
  GROUP BY p.user_id,p.username,p.display_name,p.avatar_choice,p.avatar_key
- ORDER BY xp DESC,p.username ASC LIMIT 200`);
+ ORDER BY xp DESC,p.username ASC`);
  const leaders=await Promise.all(q.rows.map(async (p,i)=>({
   rank:i+1,username:p.username,display_name:p.display_name,avatar_choice:p.avatar_choice,
   avatar_url:p.avatar_key?await storage.url(p.avatar_key):null,turns:p.turns,xp:p.xp,
