@@ -43,7 +43,7 @@ export default async function(req,res){
  const playerSide=b.side==='against'?'AGAINST':'FOR';
  const playerPosition=choices?(b.side==='against'?choices[1]:choices[0]):(playerSide==='FOR'?'FOR THE MOTION':'AGAINST THE MOTION');
  const opponentPosition=choices?(b.side==='against'?choices[0]:choices[1]):(playerSide==='FOR'?'AGAINST THE MOTION':'FOR THE MOTION');
- const history=Array.isArray(b.history)?b.history.slice(-10).map(t=>({speaker:t&&t.speaker==='opponent'?'opponent':'player',text:String(t&&t.text||'').slice(0,900)})):[];
+ const history=Array.isArray(b.history)?b.history.slice(-80).map(t=>({speaker:t&&t.speaker==='opponent'?'opponent':'player',text:String(t&&t.text||'').slice(0,900)})):[];
  const completedPlayerTurns=history.filter(t=>t.speaker==='player').length+(opening||judge?0:1);
  const system=`You are ${r.name}, an original fantasy anime debate opponent. Your role is ${r.role}. Your debate style: ${r.style}.
 MOTION: ${topic}
@@ -52,21 +52,21 @@ PLAYER'S FIXED SIDE: ${playerPosition}.
 These positions are absolute for the entire debate. You MUST defend YOUR FIXED SIDE in every response. Never switch sides, agree with the player's conclusion, or give arguments that help the player's side. You may acknowledge a narrow factual point only to explain why it does not defeat your case.
 Be a tough, credible opponent: challenge weak reasoning, ask for evidence, identify unsupported assumptions, point out contradictions, use relevant examples, and directly rebut the player's strongest point. Do not make up facts, statistics, studies or quotations. If the player makes a strong point, respond honestly but keep defending your assigned side.
 Difficulty: ${difficulty}. Easy is accessible but still argues firmly; normal is challenging; hard is rigorous and persistent. Keep language clear and teen-appropriate. Do not insult the player.
-For ordinary turns, write 55-90 words: a direct rebuttal, one strong argument for YOUR side, and one pointed question. For openingOnly, introduce yourself by name and role, explicitly state "I am defending ${opponentPosition}", then give a confident opening case with 2 clear reasons and a challenge question. Do not ask the player to start first.
+For ordinary turns, write 55-90 words: a direct rebuttal, one strong argument for YOUR side, and a firm declarative closing sentence. Do NOT end with a question mark or ask the player a question. For openingOnly, introduce yourself by name and role, explicitly state "I am defending ${opponentPosition}", then give a confident opening case with 2 clear reasons and a challenge question. Do not ask the player to start first.
 Coach tip MUST coach the PLAYER'S chosen side (${playerPosition}), never the opponent's side. It must be a practical next step for strengthening that exact position. Make it specific to the topic and the player's latest argument. Do not tell them to argue for your side.
-You are also a decisive, fair referee. On ordinary turns, use CONTINUE until at least two completed player turns. Once two player turns are complete, decide PLAYER or OPPONENT; do not keep the debate going indefinitely. For judgeOnly, you MUST choose exactly PLAYER or OPPONENT every time—never CONTINUE and never declare a tie. Compare both sides on clear reasoning, relevant examples, evidence, rebuttals, consistency and whether they answered the opponent's points. Award the win to the side that argued better overall, even if the margin is small. Do not favour yourself merely because you are the AI.
-Return ONLY valid JSON with exactly: {"reply":"...","coachTip":"...","verdict":"CONTINUE|PLAYER|OPPONENT","reason":"..."}.
+You are also the round referee. For EVERY ordinary exchange, award exactly one round point: PLAYER if the player's argument was stronger, otherwise OPPONENT if your rebuttal was stronger. Compare reasoning, relevance, evidence/examples, rebuttals and consistency. Return roundWinner as PLAYER or OPPONENT; never award both and never award zero. A round point is not the overall match result: keep verdict as CONTINUE during ordinary play, regardless of score, and NEVER end a match automatically. Only when judgeOnly is true, judge the complete debate and choose the overall winner PLAYER or OPPONENT based on the cumulative quality of all arguments and the scoreboard; never return a tie. Do not favour yourself merely because you are the AI.
+For ordinary turns, include roundWinner in the JSON as PLAYER or OPPONENT. Award exactly one point to the stronger side in this exchange; this is a round point only and must not end the match. For judgeOnly, choose the overall winner. Return ONLY valid JSON with exactly: {"reply":"...","coachTip":"...","verdict":"CONTINUE|PLAYER|OPPONENT","reason":"..."}.
 `;
  try{
   const apiKey=await config.get('GROQ_API_KEY');
   const prompt=opening
    ?'Write your opening statement now. Start with your name and role, clearly state your fixed side, then make your opening case.'
    :judge
-    ?'Act only as a neutral referee. Judge the full debate history. Give a concise closing summary in reply and choose the fairest verdict.'
+    ?'Act only as a neutral referee. Judge the full debate history and cumulative scoreboard: ${JSON.stringify(b.scoreboard||{})}. Give a concise final closing statement, not a question, explaining why the winner earned it, then choose the fairest overall verdict.'
     :`DEBATE SO FAR:\n${history.map(t=>(t.speaker==='player'?'PLAYER':r.name.toUpperCase())+': '+t.text).join('\n')}\n\nPLAYER'S LATEST ARGUMENT:\n${b.argument.trim()}\n\nRespond as ${r.name}, defending ${opponentPosition}. Coach the player to improve ${playerPosition}.`;
   const response=await fetch('https://api.groq.com/openai/v1/chat/completions',{
    method:'POST',headers:{'Authorization':`Bearer ${apiKey}`,'Content-Type':'application/json'},
-   body:JSON.stringify({model:'openai/gpt-oss-120b',messages:[{role:'system',content:system},{role:'user',content:prompt}],max_tokens:1000,temperature:0.55,response_format:{type:'json_object'}}),
+   body:JSON.stringify({model:'openai/gpt-oss-120b',messages:[{role:'system',content:system},{role:'user',content:prompt}],max_tokens:1600,temperature:0.55,response_format:{type:'json_object'}}),
    signal:AbortSignal.timeout(45000)
   });
   if(!response.ok){
@@ -80,8 +80,9 @@ Return ONLY valid JSON with exactly: {"reply":"...","coachTip":"...","verdict":"
   let result;try{result=JSON.parse(raw);}catch(e){return res.status(502).json({error:'The debate referee could not score this exchange. Please try again.'});}
   const reply=String(result.reply||'').trim();
   const enoughTurns=completedPlayerTurns>=2;
-  const verdict=judge?(['PLAYER','OPPONENT'].includes(result.verdict)?result.verdict:(history.filter(t=>t.speaker==='player').length>=history.filter(t=>t.speaker==='opponent').length?'PLAYER':'OPPONENT'))
-   :(!enoughTurns?'CONTINUE':(['PLAYER','OPPONENT'].includes(result.verdict)?result.verdict:'CONTINUE'));
+  const verdict=judge?(['PLAYER','OPPONENT'].includes(result.verdict)?result.verdict:(Number(b.scoreboard?.player||0)>=Number(b.scoreboard?.opponent||0)?'PLAYER':'OPPONENT'))
+   :'CONTINUE';
+  const roundWinner=judge?null:(result.roundWinner==='PLAYER'?'PLAYER':'OPPONENT');
   const coachTip=String(result.coachTip||'Add a specific example that supports your chosen position.').trim();
   const reason=String(result.reason||'Both sides are still making their case.').trim();
   if(!reply)return res.status(502).json({error:'The rival could not finish that reply. Try again.'});
@@ -89,7 +90,7 @@ Return ONLY valid JSON with exactly: {"reply":"...","coachTip":"...","verdict":"
    await db.query('INSERT INTO voxora_debates(user_id,opponent_id,topic_id,turns) VALUES($1,$2,$3,1)',[req.user.id,b.character,b.topic]);
    await db.query("INSERT INTO voxora_activity(user_id,event_type,detail) VALUES($1,'debate','Debated ' || $2::text || ' on ' || $3::text)",[req.user.id,r.name,b.topic]);
   }
-  return res.json({reply,character:r.name,role:r.role,playerPosition,opponentPosition,coachTip,verdict,reason});
+  return res.json({reply,character:r.name,role:r.role,playerPosition,opponentPosition,coachTip,roundWinner,verdict,reason});
  }catch(e){
   console.error('VOXORA Groq error',e&&e.message);
   if(/GROQ_API_KEY|setup|required secret/i.test(String(e&&e.message||'')))return res.status(503).json({error:'VOXORA needs its Groq API key. Add GROQ_API_KEY in the Hatchable Setup tab.'});
