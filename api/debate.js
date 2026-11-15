@@ -1,52 +1,32 @@
-import { ai } from 'hatchable';
-
-export const methods = ['POST'];
-export const access = 'public';
-
-const characters = {
-  kira: { name: 'Kira', style: 'calm, strategic, precise, and quietly confident' },
-  ren: { name: 'Ren', style: 'energetic, witty, bold, and playful' },
-  aya: { name: 'Aya', style: 'curious, empathetic, thoughtful, and imaginative' }
+import { ai, db } from 'hatchable';
+export const methods=['POST'];
+export const access='user';
+const rivals={
+ aetheris:{name:'Aetheris',role:'The Strategist',style:'patient, tactical, anticipates consequences, builds structured arguments'},
+ nyxara:{name:'Nyxara',role:'The Skeptic',style:'questions assumptions, searches for contradictions, demands clarity and evidence'},
+ seren:{name:'Seren',role:'The Calm Mind',style:'balanced, empathetic, measured, explores nuance and multiple perspectives'},
+ voltrix:{name:'Voltrix',role:'The Provoker',style:'bold, witty, energetic, challenges comfort zones without insulting the player'},
+ elyndra:{name:'Elyndra',role:'The Scholar',style:'curious, evidence-minded, explains context and asks precise questions'},
+ obsidian:{name:'Obsidian',role:'The Paradox',style:'advanced, unpredictable, explores counterfactuals, edge cases and hidden assumptions'}
 };
-const topics = {
-  school: 'Should schools replace traditional exams with project-based assessment?',
-  ai: 'Will artificial intelligence make human creativity stronger or weaker?',
-  heroes: 'Are superheroes better role models than ordinary people?',
-  future: 'Should humans build cities on other planets?'
-};
-
-export default async function (req, res) {
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
-  const body = req.body || {};
-  const character = characters[body.character];
-  const topic = topics[body.topic];
-  const difficulty = ['easy', 'normal', 'hard'].includes(body.difficulty) ? body.difficulty : 'normal';
-  if (!character || !topic) return res.status(400).json({ error: 'Choose a valid character and topic.' });
-  if (typeof body.argument !== 'string' || body.argument.trim().length < 8 || body.argument.length > 1400) {
-    return res.status(400).json({ error: 'Your argument must be between 8 and 1,400 characters.' });
-  }
-  const history = Array.isArray(body.history) ? body.history.slice(-6).map(turn => ({
-    speaker: turn && turn.speaker === 'opponent' ? 'opponent' : 'player',
-    text: String(turn && turn.text || '').slice(0, 1000)
-  })) : [];
-  const system = `You are ${character.name}, an original anime-inspired debate rival. Personality: ${character.style}.
-Debate topic: ${topic}
-Difficulty: ${difficulty}. Easy = supportive and accessible; normal = balanced; hard = rigorous and challenging.
-Respond to the player's latest argument in 90-150 words. Start with a short in-character response, directly address their strongest point, identify one weakness or assumption respectfully, then make one clear counterargument and finish with one question that challenges them. On a new final line, write exactly 'COACH TIP: ' followed by one short, practical suggestion to strengthen the player's next argument.
-Keep this suitable for teens. Be respectful, never insulting, discriminatory, sexually suggestive, threatening, or violent. Do not encourage self-harm or dangerous acts. Do not ask for or repeat personal information. Do not claim invented statistics or sources are facts. If evidence is mentioned, encourage checking reliable sources. Stay focused on ideas, not the person. You are a debate opponent, not a real person.`;
-  try {
-    const result = await ai.generateText({
-      purpose: 'voxora-debate-turn',
-      // Let the account's configured default AI provider handle the request.
-      system,
-      prompt: `Debate history (oldest first):\n${history.map(t => (t.speaker === 'player' ? 'PLAYER' : character.name.toUpperCase()) + ': ' + t.text).join('\n')}\n\nPLAYER'S LATEST ARGUMENT:\n${body.argument.trim()}\n\nReply as ${character.name}.`,
-      maxTokens: 450,
-      signal: AbortSignal.timeout(45000)
-    });
-    if (!result.text || result.finishReason === 'length') return res.status(502).json({ error: 'The opponent could not finish that reply. Please try again.' });
-    return res.json({ reply: result.text, character: character.name });
-  } catch (error) {
-    console.error('VOXORA debate error', error && error.message);
-    return res.status(502).json({ error: 'The AI arena is taking a breather. Please try again in a moment.' });
-  }
+const topics={school:'Should schools replace traditional exams with project-based assessment?',ai:'Will artificial intelligence make human creativity stronger or weaker?',heroes:'Are superheroes better role models than ordinary people?',future:'Should humans build cities on other planets?',games:'Do video games teach useful real-world skills?',environment:'Should cities prioritise public transport over private cars?'};
+export default async function(req,res){
+ if(req.method!=='POST') return res.status(405).json({error:'Method not allowed.'});
+ const b=req.body||{},r=rivals[b.character],topic=topics[b.topic];
+ if(!r||!topic) return res.status(400).json({error:'Choose a valid rival and topic.'});
+ if(typeof b.argument!=='string'||b.argument.trim().length<8||b.argument.length>1400) return res.status(400).json({error:'Your argument must be between 8 and 1,400 characters.'});
+ const difficulty=['easy','normal','hard'].includes(b.difficulty)?b.difficulty:'normal';
+ const history=Array.isArray(b.history)?b.history.slice(-8).map(t=>({speaker:t&&t.speaker==='opponent'?'opponent':'player',text:String(t&&t.text||'').slice(0,900)})):[];
+ const system=`You are ${r.name}, an original fantasy anime debate rival known as ${r.role}. Personality: ${r.style}.
+Debate question: ${topic}
+Difficulty: ${difficulty}. Easy is welcoming; normal is balanced; hard is rigorous. Stay in character but keep language suitable for teens.
+Reply in 70-120 words. Address the strongest point, point out one assumption or weakness respectfully, give one counterargument, and end with one challenging question. Add a final line exactly formatted "COACH TIP: " plus one practical suggestion for the player's next argument.
+Never insult, threaten, discriminate, sexualise, or encourage dangerous acts. Do not ask for personal information. Never invent statistics or pretend sources are verified. Focus on ideas, respect the player, and do not claim to be human.`;
+ try{
+  const result=await ai.generateText({purpose:'voxora-debate-turn',system,prompt:`Previous turns:\n${history.map(t=>(t.speaker==='player'?'PLAYER':r.name.toUpperCase())+': '+t.text).join('\n')}\n\nPLAYER'S ARGUMENT:\n${b.argument.trim()}\n\nRespond as ${r.name}.`,maxTokens:420,signal:AbortSignal.timeout(45000)});
+  if(!result.text||result.finishReason==='length') return res.status(502).json({error:'The rival could not finish that reply. Try again.'});
+  await db.query('INSERT INTO voxora_debates(user_id,opponent_id,topic_id,turns) VALUES($1,$2,$3,1)',[req.user.id,b.character,b.topic]);
+  await db.query("INSERT INTO voxora_activity(user_id,event_type,detail) VALUES($1,'debate','Debated '+$2+' on '+$3)",[req.user.id,r.name,b.topic]);
+  return res.json({reply:result.text,character:r.name});
+ }catch(e){console.error('VOXORA AI error',e&&e.message);return res.status(502).json({error:'The AI arena is taking a breather. Check AI provider setup and try again.'});}
 }

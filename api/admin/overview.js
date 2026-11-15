@@ -1,0 +1,14 @@
+import { db, admin } from 'hatchable';
+export const access='admin';
+export const methods=['GET'];
+export default async function(req,res){
+ const [users,visits,debates,active,recent,top]=await Promise.all([
+  db.query('SELECT COUNT(*)::int AS n FROM voxora_profiles'),
+  db.query("SELECT COUNT(*)::int AS n FROM voxora_activity WHERE event_type='visit'"),
+  db.query('SELECT COUNT(*)::int AS n FROM voxora_debates'),
+  db.query("SELECT COUNT(DISTINCT user_id)::int AS n FROM voxora_activity WHERE created_at>now()-interval '24 hours'"),
+  db.query('SELECT p.username,p.display_name,a.event_type,a.detail,a.created_at FROM voxora_activity a JOIN voxora_profiles p ON p.user_id=a.user_id ORDER BY a.created_at DESC LIMIT 40'),
+  db.query('SELECT topic_id,COUNT(*)::int AS n FROM voxora_debates GROUP BY topic_id ORDER BY n DESC LIMIT 8')
+ ]);
+ return res.json({isOwner:await admin.check(req),stats:{users:users.rows[0].n,visits:visits.rows[0].n,debates:debates.rows[0].n,active24h:active.rows[0].n},recent:recent.rows,topics:top.rows});
+}
