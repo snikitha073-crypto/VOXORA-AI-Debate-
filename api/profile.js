@@ -11,7 +11,7 @@ export default async function(req,res){
    FROM voxora_profiles p LEFT JOIN voxora_debates d ON d.user_id=p.user_id
    WHERE p.user_id=$1 GROUP BY p.user_id,p.username,p.display_name,p.avatar_choice,p.avatar_key,p.created_at`,[user.id]);
   const p=q.rows[0]; const avatar_url=p.avatar_key?await storage.url(p.avatar_key):null;
-  p.league=p.xp>=1500?'Gold':p.xp>=500?'Silver':'Bronze';
+  p.league=p.xp>=8000?'Legend':p.xp>=5000?'Diamond':p.xp>=3000?'Platinum':p.xp>=1500?'Gold':p.xp>=500?'Silver':'Bronze';
   await db.query("INSERT INTO voxora_activity(user_id,event_type,detail) VALUES($1,'visit','Opened VOXORA')",[user.id]);
   return res.json({profile:{...p,avatar_url},email:user.email});
  }

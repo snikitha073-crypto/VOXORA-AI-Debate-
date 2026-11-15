@@ -10,7 +10,7 @@ export default async function(req,res){
  const leaders=await Promise.all(q.rows.map(async (p,i)=>({
   rank:i+1,username:p.username,display_name:p.display_name,avatar_choice:p.avatar_choice,
   avatar_url:p.avatar_key?await storage.url(p.avatar_key):null,turns:p.turns,xp:p.xp,
-  league:p.xp>=1500?'Gold':p.xp>=500?'Silver':'Bronze'
+  league:p.xp>=8000?'Legend':p.xp>=5000?'Diamond':p.xp>=3000?'Platinum':p.xp>=1500?'Gold':p.xp>=500?'Silver':'Bronze'
  })));
  return res.json({leaders});
 }
