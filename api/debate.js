@@ -28,5 +28,5 @@ Never insult, threaten, discriminate, sexualise, or encourage dangerous acts. Do
   await db.query('INSERT INTO voxora_debates(user_id,opponent_id,topic_id,turns) VALUES($1,$2,$3,1)',[req.user.id,b.character,b.topic]);
   await db.query("INSERT INTO voxora_activity(user_id,event_type,detail) VALUES($1,'debate','Debated '+$2+' on '+$3)",[req.user.id,r.name,b.topic]);
   return res.json({reply:result.text,character:r.name});
- }catch(e){console.error('VOXORA AI error',e&&e.message);return res.status(502).json({error:'The AI arena is taking a breather. Check AI provider setup and try again.'});}
+ }catch(e){console.error('VOXORA AI error',e&&e.message);const msg=String(e&&e.message||'');if(/no Anthropic|API key|provider/i.test(msg))return res.status(503).json({error:'VOXORA AI is not connected yet. The owner must enable Builder + AI or add an Anthropic API key in Hatchable Project Settings → Setup.'});return res.status(502).json({error:'Your rival could not respond just now. Please try again.'});}
 }

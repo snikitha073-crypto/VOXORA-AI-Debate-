@@ -16,7 +16,7 @@ function nav(page){document.querySelectorAll('.page').forEach(p=>p.classList.tog
 document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.page)));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.go)));
 function renderRivals(target){
- $(target).replaceChildren(...rivals.map(r=>{const b=document.createElement('button');b.className='rival-card';b.style.setProperty('--glow',r.glow);b.innerHTML='<div class="rival-art">'+r.emoji+'</div><div class="rival-info"><small>'+r.role+' · LEVEL '+r.level+'</small><h3>'+r.name+'</h3><p>'+r.desc+'</p><span class="level-pill">'+r.difficulty+'</span></div>';b.addEventListener('click',()=>{state.character=r.id;$('rivalSelect').value=r.id;updateRivalPanel();nav('arena');});return b;}));
+ $(target).replaceChildren(...rivals.map(r=>{const b=document.createElement('button');b.className='rival-card';b.style.setProperty('--glow',r.glow);const pos=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'][rivals.findIndex(x=>x.id===r.id)];b.innerHTML='<div class="rival-art" style="background-image:url(/voxora-rivals.jpg);background-size:300% 200%;background-position:'+pos+'"></div><div class="rival-info"><small>'+r.role+' · LEVEL '+r.level+'</small><h3>'+r.name+'</h3><p>'+r.desc+'</p><span class="level-pill">'+r.difficulty+'</span></div>';b.addEventListener('click',()=>{state.character=r.id;$('rivalSelect').value=r.id;updateRivalPanel();nav('arena');});return b;}));
 }
 function avatarMarkup(choice){return avatarChoices[choice-1]||'🌙'}
 function setPicture(el,profile){
@@ -48,7 +48,7 @@ function renderAvatars(){
 }
 function updateRivalPanel(){
  const r=rivals.find(x=>x.id===$('rivalSelect').value)||rivals[0];state.character=r.id;
- $('battlePortrait').textContent=r.emoji;$('battlePortrait').style.background='radial-gradient(circle at 50% 35%,'+r.glow+'77,transparent 70%),#201b32';
+ const idx=rivals.findIndex(x=>x.id===r.id);const pos=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'][idx];$('battlePortrait').textContent='';$('battlePortrait').style.backgroundImage='url(/voxora-rivals.jpg)';$('battlePortrait').style.backgroundSize='300% 200%';$('battlePortrait').style.backgroundPosition=pos;
  $('battleName').textContent=r.name;$('battleRole').textContent=r.role+' · '+r.difficulty;$('battleLevel').textContent=r.level;
 }
 $('rivalSelect').addEventListener('change',updateRivalPanel);

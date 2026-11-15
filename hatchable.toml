@@ -1,6 +1,7 @@
 [ai]
 required = true
-description = "Powers VOXORA fantasy debate rivals. Configure a supported AI provider in project setup."
+providers = ["anthropic"]
+description = "Powers VOXORA fantasy debate rivals."
 
 [auth]
 enabled = true
