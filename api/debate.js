@@ -34,7 +34,7 @@ Respond as ${r.name}.`;
   const response=await fetch('https://api.groq.com/openai/v1/chat/completions',{
    method:'POST',
    headers:{'Authorization':`Bearer ${apiKey}`,'Content-Type':'application/json'},
-   body:JSON.stringify({model:'llama-3.3-70b-versatile',messages:[{role:'system',content:system},{role:'user',content:prompt}],max_tokens:420,temperature:0.7}),
+   body:JSON.stringify({model:'openai/gpt-oss-120b',messages:[{role:'system',content:system},{role:'user',content:prompt}],max_tokens:420,temperature:0.7}),
    signal:AbortSignal.timeout(45000)
   });
   if(!response.ok){
