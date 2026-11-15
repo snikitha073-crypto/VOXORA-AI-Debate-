@@ -48,7 +48,7 @@ Respond as ${r.name}.`;
   const reply=data.choices?.[0]?.message?.content?.trim();
   if(!reply||data.choices?.[0]?.finish_reason==='length')return res.status(502).json({error:'The rival could not finish that reply. Try again.'});
   await db.query('INSERT INTO voxora_debates(user_id,opponent_id,topic_id,turns) VALUES($1,$2,$3,1)',[req.user.id,b.character,b.topic]);
-  await db.query("INSERT INTO voxora_activity(user_id,event_type,detail) VALUES($1,'debate','Debated '+$2+' on '+$3)",[req.user.id,r.name,b.topic]);
+  await db.query("INSERT INTO voxora_activity(user_id,event_type,detail) VALUES($1,'debate','Debated ' || $2::text || ' on ' || $3::text)",[req.user.id,r.name,b.topic]);
   return res.json({reply,character:r.name});
  }catch(e){
   console.error('VOXORA Groq error',e&&e.message);
