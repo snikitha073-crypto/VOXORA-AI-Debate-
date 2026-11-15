@@ -10,9 +10,9 @@ const avatarChoices=[1,2,3,4,5,6];
 const avatarGlow=['#4778cc','#9c70ff','#55d9dc','#ff714e','#f0c36a','#ad7bff'];
 const portraitPositions=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'];
 function portraitStyle(n){return 'background-image:url(/voxora-rivals.jpg?v=8);background-size:300% 200%;background-position:'+portraitPositions[(Math.max(1,Math.min(6,Number(n)||1))-1)]+';background-repeat:no-repeat;'}
-const topicNames={school:'School Reimagined',ai:'AI vs Human Creativity',heroes:'Heroes & Role Models',future:'Future Worlds',games:'Gaming & Learning',environment:'Environment & Cities'};
+const topicNames={school:'School Reimagined',ai:'AI vs Human Creativity',heroes:'Heroes & Role Models',future:'Future Worlds',games:'Gaming & Learning',environment:'Environment & Cities',books:'Books vs Tablets',uniforms:'School Uniforms',homework:'Homework: More or Less?',online:'Online vs Classroom Learning',pets:'Pets: Yes or No?',sports:'Team vs Individual Sports',music:'Music While Studying',social:'Social Media: Good or Bad?',electric:'Electric vs Petrol Cars',city:'City vs Village Life',breaks:'Longer School Breaks',canteen:'Healthy School Canteens',travel:'Travel vs Staying Home',ebooks:'E-books vs Paper Books',group:'Group Study vs Solo Study',space:'Space Exploration'};
 const $=id=>document.getElementById(id);
-const state={profile:null,avatar:1,customUrl:null,character:'aetheris',topic:'school',level:'normal',history:[],busy:false,started:false,turns:0,xp:0,customUrl:false,avatarChoiceChanged:false,leagueFilter:'All'};
+const state={profile:null,avatar:1,customUrl:null,character:'aetheris',topic:'school',customTopic:'',level:'normal',history:[],busy:false,started:false,turns:0,xp:0,customUrl:false,avatarChoiceChanged:false,leagueFilter:'All'};
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
 function nav(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('crumb').textContent=page.toUpperCase();if(page==='leaderboard')loadLeaders();if(page==='owner')loadOwner();if(page==='history')loadHistory();if(page==='arena')updateRivalPanel();window.scrollTo(0,0)}
 document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.page)));
@@ -55,7 +55,10 @@ function updateRivalPanel(){
  $('battleName').textContent=r.name;$('battleRole').textContent=r.role+' · '+r.difficulty;$('battleLevel').parentElement.hidden=true;
 }
 $('rivalSelect').addEventListener('change',updateRivalPanel);
-$('topicSelect').addEventListener('change',()=>state.topic=$('topicSelect').value);
+$('topicSelect').addEventListener('change',()=>{state.topic=$('topicSelect').value;state.customTopic='';$('customTopic').value='';});
+$('useCustomTopic').addEventListener('click',()=>{const t=$('customTopic').value.trim();if(t.length<8){toast('Write a debate topic with at least 8 characters.');return;}state.customTopic=t;toast('Your topic is ready. Press Begin Debate.');});
+$('clearCustomTopic').addEventListener('click',()=>{state.customTopic='';$('customTopic').value='';toast('Choose a suggested topic from the list.');});
+$('endDebate').addEventListener('click',()=>{if(state.busy){toast('Wait for the AI reply before ending.');return;}if(!state.started)return;state.started=false;$('endDebate').disabled=true;$('feedback').textContent='Debate ended. Nice work! You can choose another topic or start a new round.';$('feedback').classList.add('show');$('argument').value='';toast('Debate ended.');});
 $('levelSelect').addEventListener('change',()=>state.level=$('levelSelect').value);
 function addBubble(who,txt,type){
  const n=document.createElement('div');n.className='bubble '+type;const s=document.createElement('span');s.className='speaker';s.textContent=who;const t=document.createElement('div');t.textContent=txt;n.append(s,t);$('messages').append(n);$('messages').scrollTop=$('messages').scrollHeight;
@@ -63,8 +66,8 @@ function addBubble(who,txt,type){
 $('begin').addEventListener('click',()=>{
  state.character=$('rivalSelect').value;state.topic=$('topicSelect').value;state.level=$('levelSelect').value;state.history=[];state.started=true;
  $('messages').replaceChildren();const r=rivals.find(x=>x.id===state.character);
- addBubble(r.name+' · OPENING CHALLENGE','Welcome to the arena. Our topic is: '+topicNames[state.topic]+'. Take a position and support it with a reason or example. I am ready when you are.','ai');
- $('feedback').classList.remove('show');$('argument').focus();
+ addBubble(r.name+' · OPENING CHALLENGE','Welcome to the arena. Our topic is: '+(state.customTopic||topicNames[state.topic])+'. Share your thoughts in your own words. Even a short reply is fine!','ai');
+ $('feedback').classList.remove('show');$('endDebate').disabled=false;$('argument').focus();
 });
 $('argument').addEventListener('input',()=>$('counter').textContent=$('argument').value.length+' / 1,400');
 async function send(){
@@ -73,7 +76,7 @@ async function send(){
  state.busy=true;$('send').disabled=true;$('send').textContent='THINKING…';addBubble('YOU',argument,'user');state.history.push({speaker:'player',text:argument});$('argument').value='';$('counter').textContent='0 / 1,400';
  const wait=document.createElement('div');wait.className='bubble ai';wait.textContent='Your rival is considering the argument…';$('messages').append(wait);
  try{
-  const r=await fetch('/api/debate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({character:state.character,topic:state.topic,difficulty:state.level,argument,history:state.history.slice(-8,-1)})});
+  const r=await fetch('/api/debate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({character:state.character,topic:state.topic,customTopic:state.customTopic,difficulty:state.level,argument,history:state.history.slice(-8,-1)})});
   const d=await r.json();wait.remove();if(!r.ok)throw new Error(d.error||'AI opponent unavailable');
   const parts=String(d.reply||'').split(/COACH TIP:/i);const reply=parts[0].trim();addBubble(d.character||'RIVAL',reply,'ai');state.history.push({speaker:'opponent',text:reply});
   state.turns++;state.xp+=10;$('feedback').textContent='✦ COACH TIP · '+(parts[1]||'Support your next point with a specific example.').trim()+' · +10 XP';$('feedback').classList.add('show');
