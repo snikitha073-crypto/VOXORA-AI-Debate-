@@ -8,7 +8,7 @@ const rivals=[
 ];
 const avatarChoices=[1,2,3,4,5,6];
 const avatarGlow=['#4778cc','#9c70ff','#55d9dc','#ff714e','#f0c36a','#ad7bff'];
-const portraitPositions=['0% 25%','50% 25%','100% 25%','0% 75%','50% 75%','100% 75%'];
+const portraitPositions=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'];
 function portraitStyle(n){return 'background-image:url(/voxora-rivals.jpg?v=8);background-size:300% 200%;background-position:'+portraitPositions[(Math.max(1,Math.min(6,Number(n)||1))-1)]+';background-repeat:no-repeat;'}
 const topicNames={school:'School Reimagined',ai:'AI vs Human Creativity',heroes:'Heroes & Role Models',future:'Future Worlds',games:'Gaming & Learning',environment:'Environment & Cities'};
 const $=id=>document.getElementById(id);
@@ -51,7 +51,7 @@ function renderAvatars(){
 }
 function updateRivalPanel(){
  const r=rivals.find(x=>x.id===$('rivalSelect').value)||rivals[0];state.character=r.id;
- const idx=rivals.findIndex(x=>x.id===r.id);const pos=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'][idx];$('battlePortrait').textContent='';$('battlePortrait').style.backgroundImage='url(/voxora-rivals.jpg?v=8)';$('battlePortrait').style.backgroundSize='300% auto';$('battlePortrait').style.backgroundPosition=portraitPositions[idx];$('battlePortrait').style.backgroundRepeat='no-repeat';
+ const idx=rivals.findIndex(x=>x.id===r.id);const pos=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'][idx];$('battlePortrait').textContent='';$('battlePortrait').style.backgroundImage='url(/voxora-rivals.jpg?v=8)';$('battlePortrait').style.backgroundSize='300% 200%';$('battlePortrait').style.backgroundPosition=portraitPositions[idx];$('battlePortrait').style.backgroundRepeat='no-repeat';
  $('battleName').textContent=r.name;$('battleRole').textContent=r.role+' · '+r.difficulty;$('battleLevel').parentElement.hidden=true;
 }
 $('rivalSelect').addEventListener('change',updateRivalPanel);
