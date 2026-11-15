@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0a14">
+<meta name="description" content="VOXORA — challenge anime-inspired AI rivals, sharpen your arguments and level up your debate skills.">
+<title>VOXORA — Your voice. Your battle. Your victory.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+</head>
+<body>
+<header class="wrap topbar"><div class="brand"><span class="brand-mark">V</span> VOXORA</div><div class="nav-note">AI DEBATE ARENA · SEASON 01</div><div class="nav-note">✦ THINK BRAVE</div></header>
+<main class="wrap">
+<section class="setup" id="setup">
+<div class="hero">
+<div><span class="eyebrow"><i class="pulse"></i> THE NEXT GENERATION DEBATE ARENA</span>
+<h1>Your voice.<br><span>Your victory.</span></h1>
+<p class="hero-copy">Step into the arena. Challenge original anime-inspired rivals, sharpen your thinking, and prove your point — one argument at a time.</p></div>
+<div class="hero-art"><div class="orbit"></div><div class="hero-emblem"><b>V!</b></div><div class="float-tag tag-a">✦ LOGIC + CREATIVITY</div><div class="float-tag tag-b">⚡ YOUR NEXT RIVAL AWAITS</div></div>
+</div>
+<div class="section-head"><div><div class="step">01 / CHOOSE YOUR RIVAL</div><h2>Who will you challenge?</h2><p>Every rival has a different debate style.</p></div></div>
+<div class="character-grid" id="characters">
+<button class="character selected" data-character="kira"><div class="character-top"><div class="avatar">🦊</div><span class="char-type">THE STRATEGIST</span></div><h3>Kira</h3><p>Calm, clever and always three steps ahead. Bring your strongest logic.</p><span class="select-mark">✓ SELECTED</span></button>
+<button class="character" data-character="ren"><div class="character-top"><div class="avatar">🔥</div><span class="char-type">THE SPARK</span></div><h3>Ren</h3><p>Fast, bold and full of surprises. Ready for a lively clash of ideas?</p><span class="select-mark">CHOOSE →</span></button>
+<button class="character" data-character="aya"><div class="character-top"><div class="avatar">🌙</div><span class="char-type">THE DREAMER</span></div><h3>Aya</h3><p>Curious and imaginative. Expect thoughtful questions and fresh angles.</p><span class="select-mark">CHOOSE →</span></button>
+</div>
+<div class="section-head"><div><div class="step">02 / PICK YOUR BATTLE</div><h2>Choose a debate topic</h2><p>Pick a question you have an opinion about.</p></div></div>
+<div class="topic-grid" id="topics">
+<button class="topic selected" data-topic="school"><span class="emoji">🎓</span><strong>School Reimagined</strong><small>Exams vs projects</small></button>
+<button class="topic" data-topic="ai"><span class="emoji">🤖</span><strong>AI vs Human</strong><small>Creativity & technology</small></button>
+<button class="topic" data-topic="heroes"><span class="emoji">🦸</span><strong>Hero Debate</strong><small>Superheroes vs everyday heroes</small></button>
+<button class="topic" data-topic="future"><span class="emoji">🚀</span><strong>Future Worlds</strong><small>Life beyond Earth</small></button>
+</div>
+<div class="section-head"><div><div class="step">03 / SET YOUR LEVEL</div><h2>How tough should it get?</h2><p>You can change your level for your next battle.</p></div></div>
+<div class="setup-grid">
+<div class="setup-panel"><h3>⚔️ Debate difficulty</h3><div class="choice-row" id="difficulty"><button class="choice" data-level="easy">Easy</button><button class="choice selected" data-level="normal">Normal</button><button class="choice" data-level="hard">Hard</button></div></div>
+<div class="setup-panel"><h3>🏆 Your mission</h3><p style="font-size:12px;color:#b8b3c8;line-height:1.7;margin:0">Make a clear claim, support it with reasons, respond to your rival, and stay respectful. Your first battle earns 50 XP!</p></div>
+</div>
+<div class="start-row"><button class="primary" id="start">ENTER THE ARENA&nbsp; →</button></div><p class="hint">No personal details needed. Play respectfully. Think independently.</p>
+</section>
+<section class="arena" id="arena">
+<div class="arena-head"><button class="back" id="back">← Change setup</button><div class="arena-title">THE DEBATE ARENA</div><span class="topic-pill" id="topicPill">SCHOOL REIMAGINED</span></div>
+<div class="arena-layout">
+<aside class="opponent-panel"><div class="opponent-avatar" id="opponentAvatar">🦊</div><div><div class="char-type">YOUR OPPONENT</div><h3 id="opponentName">Kira</h3><p id="opponentStyle">The Strategist · Normal</p></div><div class="xp"><strong>✦ 0 XP EARNED</strong><small>Win the first round to begin your journey.</small></div></aside>
+<div class="debate-panel"><div class="messages" id="messages" aria-live="polite"><div class="bubble ai"><span class="speaker">KIRA · OPENING CHALLENGE</span>Welcome to the arena. Make your opening argument and show me why your position deserves to win. What do you believe?</div></div>
+<div class="composer"><textarea id="argument" maxlength="1400" placeholder="State your position, give a reason, and support it with an example…" aria-label="Your debate argument"></textarea><div class="composer-foot"><small id="counter">0 / 1,400 · Keep it about ideas, not people.</small><button class="primary send" id="send">SEND ARGUMENT ↗</button></div></div>
+<div class="feedback" id="feedback"></div></div>
+</div>
+</section>
+</main>
+<footer class="wrap footer"><div>© 2026 VOXORA · THINK. CHALLENGE. CONQUER.</div><div class="safe-note">AI responses can make mistakes. Check facts independently. Keep personal information private and treat every opponent with respect.</div></footer>
+<div class="toast" id="toast" role="status"></div>
+<script src="/app.js" defer></script>
+</body></html>
