@@ -54,7 +54,7 @@ async function init(){
   $('rivalSelect').innerHTML=rivals.map(r=>'<option value="'+r.id+'">'+r.name+' — '+r.role+'</option>').join('');
   $('rivalSelect').value=state.character;
   renderAvatars();updateRivalPanel();loadLeaders();
-  try{const o=await fetch('/api/admin/overview',{redirect:'manual'});if(o.ok){$('ownerLink').hidden=false;}}catch(e){}
+  try{const o=await fetch('/api/admin/overview',{redirect:'manual',cache:'no-store'});if(o.ok){const ownerData=await o.json();$('ownerLink').hidden=ownerData.isOwner!==true;}}catch(e){$('ownerLink').hidden=true;}
  }catch(e){toast(e.message||'Could not load profile.');}
 }
 function renderAvatars(){

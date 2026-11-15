@@ -1,7 +1,10 @@
-import { db, admin } from 'hatchable';
-export const access='admin';
+import { db } from 'hatchable';
+export const access='user';
 export const methods=['GET'];
+const OWNER_EMAIL='snikitha073@gmail.com';
 export default async function(req,res){
+ const email=String(req.user?.email||'').trim().toLowerCase();
+ if(email!==OWNER_EMAIL) return res.status(403).json({isOwner:false,error:'Owner access only.'});
  const [users,visits,debates,active,recent,top]=await Promise.all([
   db.query('SELECT COUNT(*)::int AS n FROM voxora_profiles'),
   db.query("SELECT COUNT(*)::int AS n FROM voxora_activity WHERE event_type='visit'"),
@@ -10,5 +13,5 @@ export default async function(req,res){
   db.query('SELECT p.username,p.display_name,a.event_type,a.detail,a.created_at FROM voxora_activity a JOIN voxora_profiles p ON p.user_id=a.user_id ORDER BY a.created_at DESC LIMIT 40'),
   db.query('SELECT topic_id,COUNT(*)::int AS n FROM voxora_debates GROUP BY topic_id ORDER BY n DESC LIMIT 8')
  ]);
- return res.json({isOwner:await admin.check(req),stats:{users:users.rows[0].n,visits:visits.rows[0].n,debates:debates.rows[0].n,active24h:active.rows[0].n},recent:recent.rows,topics:top.rows});
+ return res.json({isOwner:true,stats:{users:users.rows[0].n,visits:visits.rows[0].n,debates:debates.rows[0].n,active24h:active.rows[0].n},recent:recent.rows,topics:top.rows});
 }
