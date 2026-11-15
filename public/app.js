@@ -59,7 +59,7 @@ function renderAvatars(){
 }
 function updateRivalPanel(){
  const r=rivals.find(x=>x.id===$('rivalSelect').value)||rivals[0];state.character=r.id;
- const idx=rivals.findIndex(x=>x.id===r.id);const pos=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'][idx];$('battlePortrait').textContent='';$('battlePortrait').style.backgroundImage='url(/voxora-rivals.jpg?v=10)';$('battlePortrait').style.backgroundSize='300% 200%';$('battlePortrait').style.backgroundPosition=portraitPositions[idx];$('battlePortrait').style.backgroundRepeat='no-repeat';
+ const idx=rivals.findIndex(x=>x.id===r.id);$('battlePortrait').textContent='';$('battlePortrait').style.backgroundImage='url(/voxora-rivals.jpg?v=10)';$('battlePortrait').style.backgroundSize='300% 200%';$('battlePortrait').style.backgroundPosition=portraitPositions[idx];$('battlePortrait').style.backgroundRepeat='no-repeat';
  $('battleName').textContent=r.name;$('battleRole').textContent=r.role+' · '+r.difficulty;$('battleLevel').parentElement.hidden=true;
 }
 $('rivalSelect').addEventListener('change',updateRivalPanel);
