@@ -9,7 +9,7 @@ const rivals=[
 const avatarChoices=[1,2,3,4,5,6];
 const avatarGlow=['#4778cc','#9c70ff','#55d9dc','#ff714e','#f0c36a','#ad7bff'];
 const portraitPositions=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'];
-function portraitStyle(n){return 'background-image:url(/voxora-rivals.jpg?v=9);background-size:300% 200%;background-position:'+portraitPositions[(Math.max(1,Math.min(6,Number(n)||1))-1)]+';background-repeat:no-repeat;'}
+function portraitStyle(n){return 'display:block;background-image:url(/voxora-rivals.jpg?v=10);background-size:300% 200%;background-position:'+portraitPositions[(Math.max(1,Math.min(6,Number(n)||1))-1)]+';background-repeat:no-repeat;'}
 const topicNames={school:'School Reimagined',ai:'AI vs Human Creativity',heroes:'Heroes & Role Models',future:'Future Worlds',games:'Gaming & Learning',environment:'Environment & Cities',books:'Books vs Tablets',uniforms:'School Uniforms',homework:'Homework: More or Less?',online:'Online vs Classroom Learning',pets:'Pets: Yes or No?',sports:'Team vs Individual Sports',music:'Music While Studying',social:'Social Media: Good or Bad?',electric:'Electric vs Petrol Cars',city:'City vs Village Life',breaks:'Longer School Breaks',canteen:'Healthy School Canteens',travel:'Travel vs Staying Home',ebooks:'E-books vs Paper Books',group:'Group Study vs Solo Study',space:'Space Exploration'};
 const pairedPositions={ai:['AI','Human creativity'],books:['Printed books','Tablets'],online:['Online learning','Classroom learning'],sports:['Team sports','Individual sports'],music:['Listening to music','Studying in silence'],electric:['Electric cars','Petrol cars'],city:['City life','Village life'],travel:['Travelling','Staying home'],ebooks:['E-books','Paper books'],group:['Group study','Studying alone']};
 const $=id=>document.getElementById(id);
@@ -58,7 +58,7 @@ function renderAvatars(){
 }
 function updateRivalPanel(){
  const r=rivals.find(x=>x.id===$('rivalSelect').value)||rivals[0];state.character=r.id;
- const idx=rivals.findIndex(x=>x.id===r.id);const pos=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'][idx];$('battlePortrait').textContent='';$('battlePortrait').style.backgroundImage='url(/voxora-rivals.jpg?v=9)';$('battlePortrait').style.backgroundSize='300% 200%';$('battlePortrait').style.backgroundPosition=portraitPositions[idx];$('battlePortrait').style.backgroundRepeat='no-repeat';
+ const idx=rivals.findIndex(x=>x.id===r.id);const pos=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'][idx];$('battlePortrait').textContent='';$('battlePortrait').style.backgroundImage='url(/voxora-rivals.jpg?v=10)';$('battlePortrait').style.backgroundSize='300% 200%';$('battlePortrait').style.backgroundPosition=portraitPositions[idx];$('battlePortrait').style.backgroundRepeat='no-repeat';
  $('battleName').textContent=r.name;$('battleRole').textContent=r.role+' · '+r.difficulty;$('battleLevel').parentElement.hidden=true;
 }
 $('rivalSelect').addEventListener('change',updateRivalPanel);
