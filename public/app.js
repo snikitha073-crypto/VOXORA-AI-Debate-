@@ -12,7 +12,7 @@ const portraitPositions=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 1
 function portraitStyle(n){return 'background-image:url(/voxora-rivals.jpg?v=8);background-size:300% 200%;background-position:'+portraitPositions[(Math.max(1,Math.min(6,Number(n)||1))-1)]+';background-repeat:no-repeat;'}
 const topicNames={school:'School Reimagined',ai:'AI vs Human Creativity',heroes:'Heroes & Role Models',future:'Future Worlds',games:'Gaming & Learning',environment:'Environment & Cities',books:'Books vs Tablets',uniforms:'School Uniforms',homework:'Homework: More or Less?',online:'Online vs Classroom Learning',pets:'Pets: Yes or No?',sports:'Team vs Individual Sports',music:'Music While Studying',social:'Social Media: Good or Bad?',electric:'Electric vs Petrol Cars',city:'City vs Village Life',breaks:'Longer School Breaks',canteen:'Healthy School Canteens',travel:'Travel vs Staying Home',ebooks:'E-books vs Paper Books',group:'Group Study vs Solo Study',space:'Space Exploration'};
 const $=id=>document.getElementById(id);
-const state={profile:null,avatar:1,customUrl:null,character:'aetheris',topic:'school',customTopic:'',level:'normal',history:[],busy:false,started:false,turns:0,xp:0,customUrl:false,avatarChoiceChanged:false,leagueFilter:'All'};
+const state={profile:null,avatar:1,customUrl:null,character:'aetheris',topic:'school',customTopic:'',level:'normal',side:'for',timerSeconds:0,timerHandle:null,history:[],busy:false,started:false,turns:0,xp:0,customUrl:false,avatarChoiceChanged:false,leagueFilter:'All'};
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
 function nav(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('crumb').textContent=page.toUpperCase();if(page==='leaderboard')loadLeaders();if(page==='owner')loadOwner();if(page==='history')loadHistory();if(page==='arena')updateRivalPanel();window.scrollTo(0,0)}
 document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.page)));
@@ -58,13 +58,19 @@ $('rivalSelect').addEventListener('change',updateRivalPanel);
 $('topicSelect').addEventListener('change',()=>{state.topic=$('topicSelect').value;state.customTopic='';$('customTopic').value='';});
 $('useCustomTopic').addEventListener('click',()=>{const t=$('customTopic').value.trim();if(t.length<8){toast('Write a debate topic with at least 8 characters.');return;}state.customTopic=t;toast('Your topic is ready. Press Begin Debate.');});
 $('clearCustomTopic').addEventListener('click',()=>{state.customTopic='';$('customTopic').value='';toast('Choose a suggested topic from the list.');});
-$('endDebate').addEventListener('click',()=>{if(state.busy){toast('Wait for the AI reply before ending.');return;}if(!state.started)return;state.started=false;$('endDebate').disabled=true;$('feedback').textContent='Debate ended. Nice work! You can choose another topic or start a new round.';$('feedback').classList.add('show');$('argument').value='';toast('Debate ended.');});
+$('endDebate').addEventListener('click',()=>{if(state.busy){toast('Wait for the AI reply before ending.');return;}if(!state.started)return;state.started=false;stopTimer();$('endDebate').disabled=true;$('feedback').textContent='Debate ended. Nice work! You can choose another topic or start a new round.';$('feedback').classList.add('show');$('argument').value='';toast('Debate ended.');});
 $('levelSelect').addEventListener('change',()=>state.level=$('levelSelect').value);
+$('sideSelect').addEventListener('change',()=>state.side=$('sideSelect').value);
+$('timerSelect').addEventListener('change',()=>{state.timerSeconds=Number($('timerSelect').value)*60;$('timerDisplay').textContent=state.timerSeconds?$('timerSelect').value+' minute timer selected':'No timer selected';});
+function stopTimer(){if(state.timerHandle){clearInterval(state.timerHandle);state.timerHandle=null;}}
+function startTimer(){stopTimer();if(!state.timerSeconds){$('timerDisplay').textContent='No timer';return;}let left=state.timerSeconds;const tick=()=>{const m=Math.floor(left/60),s=left%60;$('timerDisplay').textContent='Time left: '+m+':'+String(s).padStart(2,'0');if(left<=0){stopTimer();state.started=false;$('endDebate').disabled=true;toast('Time is up! Debate ended.');}left--;};tick();state.timerHandle=setInterval(tick,1000);}
+const voiceStyles={aetheris:[0.82,0.94],nyxara:[1.18,1.02],seren:[1.04,0.88],voltrix:[1.32,1.12],elyndra:[1.12,0.96],obsidian:[0.72,0.9]};
+function speakRival(txt){if(!window.speechSynthesis)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);const v=voiceStyles[state.character]||voiceStyles.aetheris;u.pitch=v[0];u.rate=v[1];u.volume=0.9;window.speechSynthesis.speak(u);}
 function addBubble(who,txt,type){
  const n=document.createElement('div');n.className='bubble '+type;const s=document.createElement('span');s.className='speaker';s.textContent=who;const t=document.createElement('div');t.textContent=txt;n.append(s,t);$('messages').append(n);$('messages').scrollTop=$('messages').scrollHeight;
 }
 $('begin').addEventListener('click',()=>{
- state.character=$('rivalSelect').value;state.topic=$('topicSelect').value;state.level=$('levelSelect').value;state.history=[];state.started=true;
+ state.character=$('rivalSelect').value;state.topic=$('topicSelect').value;state.level=$('levelSelect').value;state.side=$('sideSelect').value;state.history=[];state.started=true;startTimer();
  $('messages').replaceChildren();const r=rivals.find(x=>x.id===state.character);
  addBubble(r.name+' · OPENING CHALLENGE','Welcome to the arena. Our topic is: '+(state.customTopic||topicNames[state.topic])+'. Share your thoughts in your own words. Even a short reply is fine!','ai');
  $('feedback').classList.remove('show');$('endDebate').disabled=false;$('argument').focus();
@@ -76,9 +82,9 @@ async function send(){
  state.busy=true;$('send').disabled=true;$('send').textContent='THINKING…';addBubble('YOU',argument,'user');state.history.push({speaker:'player',text:argument});$('argument').value='';$('counter').textContent='0 / 1,400';
  const wait=document.createElement('div');wait.className='bubble ai';wait.textContent='Your rival is considering the argument…';$('messages').append(wait);
  try{
-  const r=await fetch('/api/debate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({character:state.character,topic:state.topic,customTopic:state.customTopic,difficulty:state.level,argument,history:state.history.slice(-8,-1)})});
+  const r=await fetch('/api/debate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({character:state.character,topic:state.topic,customTopic:state.customTopic,side:state.side,difficulty:state.level,argument,history:state.history.slice(-8,-1)})});
   const d=await r.json();wait.remove();if(!r.ok)throw new Error(d.error||'AI opponent unavailable');
-  const parts=String(d.reply||'').split(/COACH TIP:/i);const reply=parts[0].trim();addBubble(d.character||'RIVAL',reply,'ai');state.history.push({speaker:'opponent',text:reply});
+  const parts=String(d.reply||'').split(/COACH TIP:/i);const reply=parts[0].trim();addBubble(d.character||'RIVAL',reply,'ai');speakRival(reply.split('COACH TIP:')[0]);state.history.push({speaker:'opponent',text:reply});
   state.turns++;state.xp+=10;$('feedback').textContent='✦ COACH TIP · '+(parts[1]||'Support your next point with a specific example.').trim()+' · +10 XP';$('feedback').classList.add('show');
   $('topXp').textContent=state.xp+' XP';$('statXp').textContent=state.xp;$('statBattles').textContent=state.turns;loadLeaders();
  }catch(e){wait.remove();state.history.pop();$('argument').value=argument;toast(e.message||'Try again.');}

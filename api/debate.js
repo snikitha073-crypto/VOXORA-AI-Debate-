@@ -16,9 +16,11 @@ export default async function(req,res){
  if(!r||!topic) return res.status(400).json({error:'Choose a valid rival and topic.'});
  if(typeof b.argument!=='string'||b.argument.trim().length<8||b.argument.length>1400) return res.status(400).json({error:'Your argument must be between 8 and 1,400 characters.'});
  const difficulty=['easy','normal','hard'].includes(b.difficulty)?b.difficulty:'normal';
+ const playerSide=b.side==='against'?'AGAINST':'FOR';
+ const aiSide=playerSide==='FOR'?'AGAINST':'FOR';
  const history=Array.isArray(b.history)?b.history.slice(-8).map(t=>({speaker:t&&t.speaker==='opponent'?'opponent':'player',text:String(t&&t.text||'').slice(0,900)})):[];
  const system=`You are ${r.name}, an original fantasy anime debate rival known as ${r.role}. Personality: ${r.style}.
-Debate question: ${topic}
+Debate motion: ${topic}\nPlayer position: ${playerSide}. You must argue the opposite position: ${aiSide}. Clearly identify your side and never defend the player's chosen side.
 Difficulty: ${difficulty}. Easy is welcoming; normal is balanced; hard is rigorous. Stay in character but keep language suitable for teens.
 Use simple, everyday English. Understand casual messages and Gen Z slang such as bro, wow, oh yeah, no cap, fr, bet, lowkey and ngl; interpret them naturally from context instead of treating them as a formal argument or asking the player to rewrite. If a message is only a reaction (for example 'wow' or 'oh yeah'), respond naturally and ask one friendly follow-up. Avoid difficult vocabulary, long sentences, academic language and excessive formality. Keep replies warm, clear and interesting, like a smart friend. Reply in 45-80 words. Address the strongest point simply, give one fair counterpoint, and end with one easy question. Add a final line exactly formatted "COACH TIP: " plus one practical suggestion for the player's next argument.
 Never insult, threaten, discriminate, sexualise, or encourage dangerous acts. Do not ask for personal information. Never invent statistics or pretend sources are verified. Focus on ideas, respect the player, and do not claim to be human.`;
