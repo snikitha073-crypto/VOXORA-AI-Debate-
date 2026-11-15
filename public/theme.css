@@ -5,7 +5,7 @@
 .rival-portrait{width:128px!important;height:128px!important;margin:0 auto;background-size:300% 200%!important;flex:0 0 128px}
 @media(max-width:650px){.rival-art{height:144px!important}.rival-art .rival-face{width:128px;height:128px;flex-basis:128px}}
 /* VOXORA visual refresh */
-.brand-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#b99aff,#ff5fa2);color:#130d20;box-shadow:0 0 26px #b47bff77,inset 0 1px #fff8;transform:rotate(-6deg)}.brand-mark svg{width:29px;height:29px;transform:rotate(6deg)}
+.brand-mark{width:44px;height:44px;min-width:44px;border-radius:13px;display:block;overflow:hidden;background:transparent;box-shadow:0 0 26px #b47bff55;transform:none}.brand-mark img{display:block;width:100%;height:100%;object-fit:cover;border-radius:13px}
 .rival-art{height:190px!important;background-size:300% auto!important;background-repeat:no-repeat!important;background-color:#171426!important}
 .avatar-option{background-size:300% 200%!important;background-repeat:no-repeat!important;padding:0;min-height:82px}.profile-avatar{background-size:300% auto!important;background-repeat:no-repeat!important;background-position-y:initial!important}.mini-avatar{background-size:300% auto!important;background-repeat:no-repeat!important;background-position-y:initial!important}.rival-portrait{background-size:300% auto!important;background-repeat:no-repeat!important}
 .stats-strip{grid-template-columns:repeat(4,minmax(0,1fr));box-shadow:0 14px 38px #0004}.stats-strip div{min-width:0}.stats-strip b{color:#f8eaff}
