@@ -59,12 +59,14 @@ $('topicSelect').addEventListener('change',()=>{state.topic=$('topicSelect').val
 $('useCustomTopic').addEventListener('click',()=>{const t=$('customTopic').value.trim();if(t.length<8){toast('Write a debate topic with at least 8 characters.');return;}state.customTopic=t;toast('Your topic is ready. Press Begin Debate.');});
 $('clearCustomTopic').addEventListener('click',()=>{state.customTopic='';$('customTopic').value='';toast('Choose a suggested topic from the list.');});
 $('freshIdeas').addEventListener('change',()=>{const idea=$('freshIdeas').value;if(idea){$('customTopic').value=idea;state.customTopic=idea;toast('Fresh idea selected. Press Begin Debate when ready.');}});
-$('endDebate').addEventListener('click',()=>{if(state.busy){toast('Wait for the AI reply before ending.');return;}if(!state.started)return;state.started=false;stopTimer();$('endDebate').disabled=true;$('feedback').textContent='Debate ended. Nice work! You can choose another topic or start a new round.';$('feedback').classList.add('show');$('argument').value='';toast('Debate ended.');});
+function finishDebate(winner,reason,source){state.started=false;stopTimer();$('endDebate').disabled=true;$('send').disabled=true;const won=winner==='PLAYER';$('feedback').textContent=(won?'🏆 YOU WIN! Congratulations!':'🏅 '+(winner==='OPPONENT'?'YOUR RIVAL WINS':'DEBATE COMPLETE'))+' '+(reason||'The debate has ended.')+' '+(won?'Brilliant debating!':'Keep practising—every round makes you stronger.');$('feedback').classList.add('show');$('argument').value='';toast(won?'Congratulations, you won!':winner==='OPPONENT'?'Your rival won this round.':'Debate completed.');if(won)window.alert('🏆 Congratulations! You won the debate!\\n'+(reason||'Excellent work!'));}
+async function requestFinalVerdict(source){if(!state.started)return;if(state.busy){state.pendingFinish=source;return;}stopTimer();$('timerDisplay').textContent=source;$('feedback').textContent='The referee is reviewing the debate…';$('feedback').classList.add('show');try{const r=await fetch('/api/debate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({character:state.character,topic:state.topic,customTopic:state.customTopic,side:state.side,difficulty:state.level,argument:'Please judge the debate fairly and announce the winner.',history:state.history.slice(-8),judgeOnly:true})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not judge the debate');finishDebate(d.verdict==='PLAYER'?'PLAYER':d.verdict==='OPPONENT'?'OPPONENT':'NONE',d.reason||source,source);}catch(e){finishDebate('NONE','The debate ended, but the referee could not determine a winner: '+e.message,source);}}
+$('endDebate').addEventListener('click',()=>{if(!state.started)return;requestFinalVerdict('You chose to end the debate.');});
 $('levelSelect').addEventListener('change',()=>state.level=$('levelSelect').value);
 $('sideSelect').addEventListener('change',()=>state.side=$('sideSelect').value);
 $('timerSelect').addEventListener('change',()=>{state.timerSeconds=Number($('timerSelect').value)*60;$('timerDisplay').textContent=state.timerSeconds?$('timerSelect').value+' minute timer selected':'No timer selected';});
 function stopTimer(){if(state.timerHandle){clearInterval(state.timerHandle);state.timerHandle=null;}}
-function startTimer(){stopTimer();if(!state.timerSeconds){$('timerDisplay').textContent='No timer';return;}let left=state.timerSeconds;const tick=()=>{const m=Math.floor(left/60),s=left%60;$('timerDisplay').textContent='Time left: '+m+':'+String(s).padStart(2,'0');if(left<=0){stopTimer();state.started=false;$('endDebate').disabled=true;toast('Time is up! Debate ended.');}left--;};tick();state.timerHandle=setInterval(tick,1000);}
+function startTimer(){stopTimer();if(!state.timerSeconds){$('timerDisplay').textContent='No timer';return;}let left=state.timerSeconds;const tick=()=>{const m=Math.floor(left/60),s=left%60;$('timerDisplay').textContent='Time left: '+m+':'+String(s).padStart(2,'0');if(left<=0){stopTimer();requestFinalVerdict('The timer expired.');}left--;};tick();state.timerHandle=setInterval(tick,1000);}
 const voiceStyles={aetheris:[0.82,0.94],nyxara:[1.18,1.02],seren:[1.04,0.88],voltrix:[1.32,1.12],elyndra:[1.12,0.96],obsidian:[0.72,0.9]};
 function speakRival(txt){if(!state.voiceEnabled||!window.speechSynthesis)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);const v=voiceStyles[state.character]||voiceStyles.aetheris;u.pitch=v[0];u.rate=v[1];u.volume=0.9;window.speechSynthesis.speak(u);}
 $('voiceToggle').addEventListener('click',()=>{state.voiceEnabled=!state.voiceEnabled;$('voiceToggle').textContent=state.voiceEnabled?'🔊 AI voice on':'🔇 AI voice off';$('voiceToggle').setAttribute('aria-pressed',String(state.voiceEnabled));if(!state.voiceEnabled&&window.speechSynthesis)window.speechSynthesis.cancel();});
@@ -75,7 +77,7 @@ function addBubble(who,txt,type){
  const n=document.createElement('div');n.className='bubble '+type;const s=document.createElement('span');s.className='speaker';s.textContent=who;const t=document.createElement('div');t.textContent=txt;n.append(s,t);$('messages').append(n);$('messages').scrollTop=$('messages').scrollHeight;
 }
 $('begin').addEventListener('click',()=>{
- state.character=$('rivalSelect').value;state.topic=$('topicSelect').value;state.level=$('levelSelect').value;state.side=$('sideSelect').value;state.history=[];state.started=true;startTimer();
+ state.character=$('rivalSelect').value;state.topic=$('topicSelect').value;state.level=$('levelSelect').value;state.side=$('sideSelect').value;state.history=[];state.pendingFinish=null;state.started=true;$('send').disabled=false;startTimer();
  $('messages').replaceChildren();const r=rivals.find(x=>x.id===state.character);
  addBubble(r.name+' · OPENING CHALLENGE','Welcome to the arena. Our topic is: '+(state.customTopic||topicNames[state.topic])+'. Share your thoughts in your own words. Even a short reply is fine!','ai');
  $('feedback').classList.remove('show');$('endDebate').disabled=false;$('argument').focus();
@@ -89,11 +91,12 @@ async function send(){
  try{
   const r=await fetch('/api/debate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({character:state.character,topic:state.topic,customTopic:state.customTopic,side:state.side,difficulty:state.level,argument,history:state.history.slice(-8,-1)})});
   const d=await r.json();wait.remove();if(!r.ok)throw new Error(d.error||'AI opponent unavailable');
-  const parts=String(d.reply||'').split(/COACH TIP:/i);const reply=parts[0].trim();addBubble(d.character||'RIVAL',reply,'ai');speakRival(reply.split('COACH TIP:')[0]);state.history.push({speaker:'opponent',text:reply});
-  state.turns++;state.xp+=10;$('feedback').textContent='✦ COACH TIP · '+(parts[1]||'Support your next point with a specific example.').trim()+' · +10 XP';$('feedback').classList.add('show');
+  const reply=String(d.reply||'').trim();addBubble(d.character||'RIVAL',reply,'ai');speakRival(reply);state.history.push({speaker:'opponent',text:reply});
+  state.turns++;state.xp+=10;$('feedback').textContent='✦ COACH TIP · '+(d.coachTip||'Support your next point with a specific example.')+' · +10 XP';$('feedback').classList.add('show');
+  if(d.verdict==='PLAYER'||d.verdict==='OPPONENT'){finishDebate(d.verdict,d.reason||'The referee has decided the winner.','The referee has declared a winner.');}
   $('topXp').textContent=state.xp+' XP';$('statXp').textContent=state.xp;$('statBattles').textContent=state.turns;loadLeaders();
  }catch(e){wait.remove();state.history.pop();$('argument').value=argument;toast(e.message||'Try again.');}
- finally{state.busy=false;$('send').disabled=false;$('send').textContent='SEND ARGUMENT ↗';}
+ finally{state.busy=false;$('send').disabled=!state.started;$('send').textContent='SEND ARGUMENT ↗';if(state.pendingFinish){const why=state.pendingFinish;state.pendingFinish=null;requestFinalVerdict(why);}}
 }
 $('send').addEventListener('click',send);
 $('argument').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});

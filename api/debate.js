@@ -22,7 +22,7 @@ export default async function(req,res){
  const system=`You are ${r.name}, an original fantasy anime debate rival known as ${r.role}. Personality: ${r.style}.
 Debate motion: ${topic}\nPlayer position: ${playerSide}. You must argue the opposite position: ${aiSide}. Clearly identify your side and never defend the player's chosen side.
 Difficulty: ${difficulty}. Easy is welcoming; normal is balanced; hard is rigorous. Stay in character but keep language suitable for teens.
-Use simple, everyday English. Understand casual messages and Gen Z slang such as bro, wow, oh yeah, no cap, fr, bet, lowkey and ngl; interpret them naturally from context instead of treating them as a formal argument or asking the player to rewrite. If a message is only a reaction (for example 'wow' or 'oh yeah'), respond naturally and ask one friendly follow-up. Avoid difficult vocabulary, long sentences, academic language and excessive formality. Keep replies warm, clear and interesting, like a smart friend. Reply in 45-80 words. Address the strongest point simply, give one fair counterpoint, and end with one easy question. Add a final line exactly formatted "COACH TIP: " plus one practical suggestion for the player's next argument.
+Use simple, everyday English. Understand casual messages and Gen Z slang such as bro, wow, oh yeah, no cap, fr, bet, lowkey and ngl; interpret them naturally from context instead of treating them as a formal argument or asking the player to rewrite. If a message is only a reaction (for example 'wow' or 'oh yeah'), respond naturally and ask one friendly follow-up. Avoid difficult vocabulary, long sentences, academic language and excessive formality. Keep replies warm, clear and interesting, like a smart friend. Reply in 45-80 words. Address the strongest point simply, give one fair counterpoint, and end with one easy question. You are also the fair referee: after considering the full exchange history, decide whether either side has clearly won. Do not declare a winner just because one side made a single good point. Require at least two completed exchanges before a win can be declared. Use CONTINUE unless one side has clearly established the stronger case through reasoning, relevance, examples and responses to counterarguments. Return ONLY valid JSON with exactly these keys: reply (string, your spoken debate response only), coachTip (string, one practical suggestion), verdict (one of CONTINUE, PLAYER, OPPONENT), reason (short teen-friendly explanation). PLAYER means the user won; OPPONENT means you won. Never declare a tie as a win. Return only the structured fields and do not add a separate coach-tip line. "COACH TIP: " plus one practical suggestion for the player's next argument.
 Never insult, threaten, discriminate, sexualise, or encourage dangerous acts. Do not ask for personal information. Never invent statistics or pretend sources are verified. Focus on ideas, respect the player, and do not claim to be human.`;
  try{
   const apiKey=await config.get('GROQ_API_KEY');
@@ -32,11 +32,11 @@ ${history.map(t=>(t.speaker==='player'?'PLAYER':r.name.toUpperCase())+': '+t.tex
 PLAYER'S ARGUMENT:
 ${b.argument.trim()}
 
-Respond as ${r.name}.`;
+${b.judgeOnly?'Act only as a neutral debate referee. Review the previous turns and announce the fairest winner in the verdict and reason fields. Keep reply as a short closing summary.':'Respond as '+r.name+'.'}`;
   const response=await fetch('https://api.groq.com/openai/v1/chat/completions',{
    method:'POST',
    headers:{'Authorization':`Bearer ${apiKey}`,'Content-Type':'application/json'},
-   body:JSON.stringify({model:'openai/gpt-oss-120b',messages:[{role:'system',content:system},{role:'user',content:prompt}],max_tokens:1200,temperature:0.7}),
+   body:JSON.stringify({model:'openai/gpt-oss-120b',messages:[{role:'system',content:system},{role:'user',content:prompt}],max_tokens:1200,temperature:0.7,response_format:{type:'json_object'}}),
    signal:AbortSignal.timeout(45000)
   });
   if(!response.ok){
@@ -47,11 +47,17 @@ Respond as ${r.name}.`;
    return res.status(502).json({error:'The AI rival service is temporarily unavailable. Please try again.'});
   }
   const data=await response.json();
-  const reply=data.choices?.[0]?.message?.content?.trim();
-  if(!reply||data.choices?.[0]?.finish_reason==='length')return res.status(502).json({error:'The rival could not finish that reply. Try again.'});
+  const raw=data.choices?.[0]?.message?.content?.trim();
+  if(!raw||data.choices?.[0]?.finish_reason==='length')return res.status(502).json({error:'The rival could not finish that reply. Try again.'});
+  let result;try{result=JSON.parse(raw);}catch(e){return res.status(502).json({error:'The debate referee could not score this exchange. Please try again.'});}
+  const reply=String(result.reply||'').trim();
+  const verdict=(!b.judgeOnly&&history.length<4)?'CONTINUE':(['CONTINUE','PLAYER','OPPONENT'].includes(result.verdict)?result.verdict:'CONTINUE');
+  const coachTip=String(result.coachTip||'Support your next point with a specific example.').trim();
+  const reason=String(result.reason||'Both sides are still making their case.').trim();
+  if(!reply)return res.status(502).json({error:'The rival could not finish that reply. Try again.'});
   await db.query('INSERT INTO voxora_debates(user_id,opponent_id,topic_id,turns) VALUES($1,$2,$3,1)',[req.user.id,b.character,b.topic]);
   await db.query("INSERT INTO voxora_activity(user_id,event_type,detail) VALUES($1,'debate','Debated ' || $2::text || ' on ' || $3::text)",[req.user.id,r.name,b.topic]);
-  return res.json({reply,character:r.name});
+  return res.json({reply,character:r.name,coachTip,verdict,reason});
  }catch(e){
   console.error('VOXORA Groq error',e&&e.message);
   if(/GROQ_API_KEY|setup|required secret/i.test(String(e&&e.message||'')))return res.status(503).json({error:'VOXORA needs its Groq API key. Add GROQ_API_KEY in the Hatchable Setup tab.'});
