@@ -27,7 +27,7 @@ const paired={
  ai:['AI','Human creativity'],books:['Printed books','Tablets'],online:['Online learning','Classroom learning'],
  sports:['Team sports','Individual sports'],music:['Listening to music','Studying in silence'],
  electric:['Electric cars','Petrol cars'],city:['City life','Village life'],travel:['Travelling','Staying home'],
- ebooks:['E-books','Paper books'],group:['Group study','Studying alone']
+ ebooks:['E-books','Paper books'],group:['Group study','Studying alone'],homework:['More homework','Less homework'],pets:['Having pets','Not having pets'],social:['Social media is good','Social media is bad'],heroes:['Superheroes','Ordinary people'],games:['Gaming','Learning'],environment:['More parks','More shopping malls']
 };
 export default async function(req,res){
  if(req.method!=='POST')return res.status(405).json({error:'Method not allowed.'});
