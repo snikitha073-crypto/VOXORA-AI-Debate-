@@ -6,26 +6,29 @@ const rivals=[
 {id:'elyndra',name:'Elyndra',role:'The Scholar',level:5,difficulty:'Master',emoji:'📚',glow:'#f0c36a',desc:'Evidence-minded and curious, brings context and asks precise questions.'},
 {id:'obsidian',name:'Obsidian',role:'The Paradox',level:6,difficulty:'Legend',emoji:'♾️',glow:'#ad7bff',desc:'A visionary who explores unexpected angles, edge cases and hidden assumptions.'}
 ];
-const avatarChoices=['🌙','🖤','❄️','🔥','💜','⚡','🌿','🌊','🍁','🌌','⭐','🦋'];
-const avatarGlow=['#4778cc','#6b7280','#66d9d5','#e88a4c','#ad74df','#66a9ef','#69a96c','#4ba9d1','#b98a45','#8b75db','#5c8bd8','#bd76c9'];
+const avatarChoices=[1,2,3,4,5,6];
+const avatarGlow=['#4778cc','#9c70ff','#55d9dc','#ff714e','#f0c36a','#ad7bff'];
+const portraitPositions=['0% 25%','50% 25%','100% 25%','0% 75%','50% 75%','100% 75%'];
+function portraitStyle(n){return 'background-image:url(/voxora-rivals.jpg);background-size:300% auto;background-position:'+portraitPositions[(Math.max(1,Math.min(6,Number(n)||1))-1)]+';background-repeat:no-repeat;'}
 const topicNames={school:'School Reimagined',ai:'AI vs Human Creativity',heroes:'Heroes & Role Models',future:'Future Worlds',games:'Gaming & Learning',environment:'Environment & Cities'};
 const $=id=>document.getElementById(id);
-const state={profile:null,avatar:1,customUrl:null,character:'aetheris',topic:'school',level:'normal',history:[],busy:false,started:false,turns:0,xp:0,customUrl:false,avatarChoiceChanged:false};
+const state={profile:null,avatar:1,customUrl:null,character:'aetheris',topic:'school',level:'normal',history:[],busy:false,started:false,turns:0,xp:0,customUrl:false,avatarChoiceChanged:false,leagueFilter:'All'};
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
 function nav(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('crumb').textContent=page.toUpperCase();if(page==='leaderboard')loadLeaders();if(page==='owner')loadOwner();if(page==='history')loadHistory();if(page==='arena')updateRivalPanel();window.scrollTo(0,0)}
 document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.page)));
+document.querySelectorAll('.league-tab').forEach(b=>b.addEventListener('click',()=>{state.leagueFilter=b.dataset.league;document.querySelectorAll('.league-tab').forEach(x=>x.classList.toggle('active',x===b));loadLeaders();}));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.go)));
 function renderRivals(target){
- $(target).replaceChildren(...rivals.map(r=>{const b=document.createElement('button');b.className='rival-card';b.style.setProperty('--glow',r.glow);const pos=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'][rivals.findIndex(x=>x.id===r.id)];b.innerHTML='<div class="rival-art" style="background-image:url(/voxora-rivals.jpg);background-size:300% 200%;background-position:'+pos+'"></div><div class="rival-info"><small>'+r.role+' · LEVEL '+r.level+'</small><h3>'+r.name+'</h3><p>'+r.desc+'</p><span class="level-pill">'+r.difficulty+'</span></div>';b.addEventListener('click',()=>{state.character=r.id;$('rivalSelect').value=r.id;updateRivalPanel();nav('arena');});return b;}));
+ $(target).replaceChildren(...rivals.map(r=>{const b=document.createElement('button');b.className='rival-card';b.style.setProperty('--glow',r.glow);const pos=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'][rivals.findIndex(x=>x.id===r.id)];b.innerHTML='<div class="rival-art" style="'+portraitStyle(r.level)+'"></div><div class="rival-info"><small>'+r.role+'</small><h3>'+r.name+'</h3><p>'+r.desc+'</p><span class="level-pill">'+r.difficulty+'</span></div>';b.addEventListener('click',()=>{state.character=r.id;$('rivalSelect').value=r.id;updateRivalPanel();nav('arena');});return b;}));
 }
-function avatarMarkup(choice){return avatarChoices[choice-1]||'🌙'}
+function avatarMarkup(choice){return ''}
 function setPicture(el,profile){
  if(!el)return;
- if(profile&&profile.avatar_url){el.innerHTML='<img src="'+profile.avatar_url+'" alt="Profile avatar">';}
- else el.textContent=avatarMarkup(profile?.avatar_choice||state.avatar||1);
+ if(profile&&profile.avatar_url){el.innerHTML='<img src="'+profile.avatar_url+'" alt="Profile avatar">';el.style.backgroundImage='none';}
+ else{el.innerHTML='';el.style.cssText+=';'+portraitStyle(profile?.avatar_choice||state.avatar||1);}
 }
 function applyProfile(p){
- state.profile=p;state.avatar=p.avatar_choice||1;
+ state.profile=p;state.avatar=Math.max(1,Math.min(6,Number(p.avatar_choice)||1));
  $('sideName').textContent=p.display_name;$('sideHandle').textContent='@'+p.username;
  $('welcomeName').textContent=p.display_name;$('previewName').textContent=p.display_name;$('previewHandle').textContent='@'+p.username;
  $('displayName').value=p.display_name;$('username').value=p.username;
@@ -37,19 +40,19 @@ async function init(){
   if(!s||!s.user){location.replace('/login?next='+encodeURIComponent('/'));return;}
   const r=await fetch('/api/profile');const d=await r.json();if(!r.ok)throw new Error(d.error||'Profile unavailable');applyProfile(d.profile);
   renderRivals('homeRivals');renderRivals('allRivals');
-  $('rivalSelect').innerHTML=rivals.map(r=>'<option value="'+r.id+'">Level '+r.level+' · '+r.name+' — '+r.role+'</option>').join('');
+  $('rivalSelect').innerHTML=rivals.map(r=>'<option value="'+r.id+'">'+r.name+' — '+r.role+'</option>').join('');
   $('rivalSelect').value=state.character;
   renderAvatars();updateRivalPanel();loadLeaders();
   try{const o=await fetch('/api/admin/overview',{redirect:'manual'});if(o.ok){$('ownerLink').hidden=false;}}catch(e){}
  }catch(e){toast(e.message||'Could not load profile.');}
 }
 function renderAvatars(){
- $('avatarGrid').replaceChildren(...avatarChoices.map((emoji,i)=>{const b=document.createElement('button');b.type='button';b.className='avatar-option'+(i+1===state.avatar?' selected':'');b.textContent=emoji;b.style.setProperty('--glow',avatarGlow[i]);b.title='Avatar '+(i+1);b.addEventListener('click',()=>{state.avatar=i+1;state.customUrl=false;state.avatarChoiceChanged=true;$('avatarFile').value='';document.querySelectorAll('.avatar-option').forEach((x,j)=>x.classList.toggle('selected',j===i));$('profileAvatar').textContent=emoji;$('profileAvatar').innerHTML=emoji;});return b;}));
+ $('avatarGrid').replaceChildren(...avatarChoices.map((n,i)=>{const b=document.createElement('button');b.type='button';b.className='avatar-option'+(n===state.avatar?' selected':'');b.style.cssText=portraitStyle(n);b.title='Anime avatar '+n;b.setAttribute('aria-label','Anime avatar '+n);b.addEventListener('click',()=>{state.avatar=n;state.customUrl=false;state.avatarChoiceChanged=true;$('avatarFile').value='';document.querySelectorAll('.avatar-option').forEach((x,j)=>x.classList.toggle('selected',j===i));$('profileAvatar').innerHTML='';$('profileAvatar').style.cssText+=';'+portraitStyle(n);});return b;}));
 }
 function updateRivalPanel(){
  const r=rivals.find(x=>x.id===$('rivalSelect').value)||rivals[0];state.character=r.id;
- const idx=rivals.findIndex(x=>x.id===r.id);const pos=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'][idx];$('battlePortrait').textContent='';$('battlePortrait').style.backgroundImage='url(/voxora-rivals.jpg)';$('battlePortrait').style.backgroundSize='300% 200%';$('battlePortrait').style.backgroundPosition=pos;
- $('battleName').textContent=r.name;$('battleRole').textContent=r.role+' · '+r.difficulty;$('battleLevel').textContent=r.level;
+ const idx=rivals.findIndex(x=>x.id===r.id);const pos=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'][idx];$('battlePortrait').textContent='';$('battlePortrait').style.backgroundImage='url(/voxora-rivals.jpg)';$('battlePortrait').style.backgroundSize='300% auto';$('battlePortrait').style.backgroundPosition=portraitPositions[idx];$('battlePortrait').style.backgroundRepeat='no-repeat';
+ $('battleName').textContent=r.name;$('battleRole').textContent=r.role+' · '+r.difficulty;$('battleLevel').parentElement.hidden=true;
 }
 $('rivalSelect').addEventListener('change',updateRivalPanel);
 $('topicSelect').addEventListener('change',()=>state.topic=$('topicSelect').value);
@@ -74,7 +77,7 @@ async function send(){
   const d=await r.json();wait.remove();if(!r.ok)throw new Error(d.error||'AI opponent unavailable');
   const parts=String(d.reply||'').split(/COACH TIP:/i);const reply=parts[0].trim();addBubble(d.character||'RIVAL',reply,'ai');state.history.push({speaker:'opponent',text:reply});
   state.turns++;state.xp+=10;$('feedback').textContent='✦ COACH TIP · '+(parts[1]||'Support your next point with a specific example.').trim()+' · +10 XP';$('feedback').classList.add('show');
-  $('topXp').textContent=state.xp+' XP';$('statXp').textContent=state.xp;$('statBattles').textContent=state.turns;
+  $('topXp').textContent=state.xp+' XP';$('statXp').textContent=state.xp;$('statBattles').textContent=state.turns;loadLeaders();
  }catch(e){wait.remove();state.history.pop();$('argument').value=argument;toast(e.message||'Try again.');}
  finally{state.busy=false;$('send').disabled=false;$('send').textContent='SEND ARGUMENT ↗';}
 }
@@ -100,7 +103,7 @@ $('avatarFile').addEventListener('change',()=>{
  document.querySelectorAll('.avatar-option').forEach(x=>x.classList.remove('selected'));
 });
 async function loadLeaders(){
- try{const r=await fetch('/api/leaderboard');const d=await r.json();if(!r.ok)throw new Error(d.error);$('leaders').replaceChildren(...(d.leaders||[]).map((p,i)=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+(i+1)+'</td><td><b>'+esc(p.display_name)+'</b><br><small>@'+esc(p.username)+'</small></td><td>'+p.debates+'</td><td><b>'+p.xp+'</b></td>';return tr;}));if(!d.leaders?.length)$('leaders').innerHTML='<tr><td colspan="4">No ranked players yet. Be the first to debate!</td></tr>';}catch(e){$('leaders').innerHTML='<tr><td colspan="4">Leaderboard will appear once players start debating.</td></tr>';}
+ try{const r=await fetch('/api/leaderboard');const d=await r.json();if(!r.ok)throw new Error(d.error);const all=d.leaders||[];const league=state.leagueFilter||'All';const rows=league==='All'?all:all.filter(p=>p.league===league);$('leaders').replaceChildren(...rows.map(p=>{const tr=document.createElement('tr');const pic=p.avatar_url?'<img class="leader-avatar" src="'+p.avatar_url+'" alt="">':'<span class="leader-avatar" style="'+portraitStyle(p.avatar_choice)+'"></span>';tr.innerHTML='<td><b class="rank-number">#'+p.rank+'</b></td><td><div class="leader-player">'+pic+'<span><b>'+esc(p.display_name)+'</b><small>@'+esc(p.username)+'</small></span></div></td><td><span class="league-badge '+p.league.toLowerCase()+'">'+p.league+'</span></td><td><b>'+p.xp.toLocaleString()+'</b> XP</td>';return tr;}));if(!rows.length)$('leaders').innerHTML='<tr><td colspan="4">No players in this league yet. Be the first to climb!</td></tr>';const me=all.find(p=>p.username===state.profile.username);if(me){$('statRank').textContent='#'+me.rank;$('statLeague').textContent=me.league;$('statXp').textContent=me.xp;}}catch(e){$('leaders').innerHTML='<tr><td colspan="4">Leaderboard will appear once players start debating.</td></tr>';}
 }
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function loadHistory(){

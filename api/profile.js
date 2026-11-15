@@ -16,7 +16,7 @@ export default async function(req,res){
  const avatar=Number(req.body?.avatar_choice||1);
  if(display.length<2) return res.status(400).json({error:'Display name must be 2–32 characters.'});
  if(!/^[a-z0-9_]{3,18}$/.test(username)) return res.status(400).json({error:'Username must be 3–18 characters: letters, numbers or underscore.'});
- if(!Number.isInteger(avatar)||avatar<1||avatar>12) return res.status(400).json({error:'Choose one of the 12 avatars.'});
+ if(!Number.isInteger(avatar)||avatar<1||avatar>6) return res.status(400).json({error:'Choose one of the six anime avatars.'});
  try{
   if(req.body?.clear_avatar===true) await db.query('UPDATE voxora_profiles SET username=$1,display_name=$2,avatar_choice=$3,avatar_key=NULL,updated_at=now() WHERE user_id=$4',[username,display,avatar,user.id]);
   else await db.query('UPDATE voxora_profiles SET username=$1,display_name=$2,avatar_choice=$3,updated_at=now() WHERE user_id=$4',[username,display,avatar,user.id]);
