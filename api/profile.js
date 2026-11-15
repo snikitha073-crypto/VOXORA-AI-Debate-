@@ -18,7 +18,8 @@ export default async function(req,res){
  if(!/^[a-z0-9_]{3,18}$/.test(username)) return res.status(400).json({error:'Username must be 3–18 characters: letters, numbers or underscore.'});
  if(!Number.isInteger(avatar)||avatar<1||avatar>12) return res.status(400).json({error:'Choose one of the 12 avatars.'});
  try{
-  await db.query('UPDATE voxora_profiles SET username=$1,display_name=$2,avatar_choice=$3,updated_at=now() WHERE user_id=$4',[username,display,avatar,user.id]);
+  if(req.body?.clear_avatar===true) await db.query('UPDATE voxora_profiles SET username=$1,display_name=$2,avatar_choice=$3,avatar_key=NULL,updated_at=now() WHERE user_id=$4',[username,display,avatar,user.id]);
+  else await db.query('UPDATE voxora_profiles SET username=$1,display_name=$2,avatar_choice=$3,updated_at=now() WHERE user_id=$4',[username,display,avatar,user.id]);
   await db.query("INSERT INTO voxora_activity(user_id,event_type,detail) VALUES($1,'profile_update','Updated profile')",[user.id]);
   return res.json({ok:true});
  }catch(e){return res.status(409).json({error:'That username is already taken. Try another.'});}
