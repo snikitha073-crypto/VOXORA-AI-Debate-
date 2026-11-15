@@ -64,7 +64,7 @@ async function send() {
   try {
     const response = await fetch('/api/debate', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ character: state.character, topic: state.topic, difficulty: state.difficulty, argument, history: state.history.slice(-6) })
+      body: JSON.stringify({ character: state.character, topic: state.topic, difficulty: state.difficulty, argument, history: state.history.slice(-7, -1) })
     });
     const data = await response.json();
     waiting.remove();

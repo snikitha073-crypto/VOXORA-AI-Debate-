@@ -37,7 +37,7 @@ Keep this suitable for teens. Be respectful, never insulting, discriminatory, se
   try {
     const result = await ai.generateText({
       purpose: 'voxora-debate-turn',
-      model: 'haiku',
+      // Let the account's configured default AI provider handle the request.
       system,
       prompt: `Debate history (oldest first):\n${history.map(t => (t.speaker === 'player' ? 'PLAYER' : character.name.toUpperCase()) + ': ' + t.text).join('\n')}\n\nPLAYER'S LATEST ARGUMENT:\n${body.argument.trim()}\n\nReply as ${character.name}.`,
       maxTokens: 450,
