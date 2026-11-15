@@ -22,7 +22,7 @@ document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.addEventListener(
 document.querySelectorAll('.league-tab').forEach(b=>b.addEventListener('click',()=>{state.leagueFilter=b.dataset.league;document.querySelectorAll('.league-tab').forEach(x=>x.classList.toggle('active',x===b));loadLeaders();}));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.go)));
 function renderRivals(target){
- $(target).replaceChildren(...rivals.map(r=>{const b=document.createElement('button');b.className='rival-card';b.style.setProperty('--glow',r.glow);const pos=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'][rivals.findIndex(x=>x.id===r.id)];b.innerHTML='<div class="rival-art" style="'+portraitStyle(r.level)+'"></div><div class="rival-info"><small>'+r.role+'</small><h3>'+r.name+'</h3><p>'+r.desc+'</p><span class="level-pill">'+r.difficulty+'</span></div>';b.addEventListener('click',()=>{state.character=r.id;$('rivalSelect').value=r.id;updateRivalPanel();nav('arena');});return b;}));
+ $(target).replaceChildren(...rivals.map(r=>{const b=document.createElement('button');b.className='rival-card';b.style.setProperty('--glow',r.glow);const pos=['0% 0%','50% 0%','100% 0%','0% 100%','50% 100%','100% 100%'][rivals.findIndex(x=>x.id===r.id)];b.innerHTML='<div class="rival-art"><span class="rival-face" style="'+portraitStyle(r.level)+'"></span></div><div class="rival-info"><small>'+r.role+'</small><h3>'+r.name+'</h3><p>'+r.desc+'</p><span class="level-pill">'+r.difficulty+'</span></div>';b.addEventListener('click',()=>{state.character=r.id;$('rivalSelect').value=r.id;updateRivalPanel();nav('arena');});return b;}));
 }
 function avatarMarkup(choice){return ''}
 function setPicture(el,profile){
@@ -104,7 +104,7 @@ async function send(){
   const d=await r.json();wait.remove();if(!r.ok)throw new Error(d.error||'AI opponent unavailable');
   const reply=String(d.reply||'').trim();addBubble((d.character||'RIVAL')+' · DEFENDING '+String(d.opponentPosition||'THEIR SIDE').toUpperCase(),reply,'ai');speakRival(reply);state.history.push({speaker:'opponent',text:reply});
   state.turns++;state.xp+=10;$('feedback').textContent='✦ COACH TIP · '+(d.coachTip||'Support your next point with a specific example.')+' · +10 XP';$('feedback').classList.add('show');
-  if(d.verdict==='PLAYER'||d.verdict==='OPPONENT'){finishDebate(d.verdict,d.reason||'The referee has decided the winner.','The referee has declared a winner.');}
+  if(d.verdict==='PLAYER'||d.verdict==='OPPONENT'){finishDebate(d.verdict,d.reason||'The referee has decided the winner.','The referee has declared a winner.');}else if(state.turns>=3){await requestFinalVerdict('Three rounds completed. The referee has chosen the winner.');}
   $('topXp').textContent=state.xp+' XP';$('statXp').textContent=state.xp;$('statBattles').textContent=state.turns;loadLeaders();
  }catch(e){wait.remove();state.history.pop();$('argument').value=argument;toast(e.message||'Try again.');}
  finally{state.busy=false;$('send').disabled=!state.started;$('send').textContent='SEND ARGUMENT ↗';if(state.pendingFinish){const why=state.pendingFinish;state.pendingFinish=null;requestFinalVerdict(why);}}

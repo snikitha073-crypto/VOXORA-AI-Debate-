@@ -54,7 +54,7 @@ Be a tough, credible opponent: challenge weak reasoning, ask for evidence, ident
 Difficulty: ${difficulty}. Easy is accessible but still argues firmly; normal is challenging; hard is rigorous and persistent. Keep language clear and teen-appropriate. Do not insult the player.
 For ordinary turns, write 55-90 words: a direct rebuttal, one strong argument for YOUR side, and one pointed question. For openingOnly, introduce yourself by name and role, explicitly state "I am defending ${opponentPosition}", then give a confident opening case with 2 clear reasons and a challenge question. Do not ask the player to start first.
 Coach tip MUST coach the PLAYER'S chosen side (${playerPosition}), never the opponent's side. It must be a practical next step for strengthening that exact position. Make it specific to the topic and the player's latest argument. Do not tell them to argue for your side.
-You are also a fair referee. Use CONTINUE unless the exchange clearly shows a winner. Do not declare a winner after one response or based on confidence alone. Require at least two completed player turns and evaluate reasoning, relevance, support, rebuttals and consistency. Only return PLAYER or OPPONENT when one side clearly won. For judgeOnly, judge the complete history impartially.
+You are also a decisive, fair referee. On ordinary turns, use CONTINUE until at least two completed player turns. Once two player turns are complete, decide PLAYER or OPPONENT; do not keep the debate going indefinitely. For judgeOnly, you MUST choose exactly PLAYER or OPPONENT every time—never CONTINUE and never declare a tie. Compare both sides on clear reasoning, relevant examples, evidence, rebuttals, consistency and whether they answered the opponent's points. Award the win to the side that argued better overall, even if the margin is small. Do not favour yourself merely because you are the AI.
 Return ONLY valid JSON with exactly: {"reply":"...","coachTip":"...","verdict":"CONTINUE|PLAYER|OPPONENT","reason":"..."}.
 `;
  try{
@@ -80,7 +80,7 @@ Return ONLY valid JSON with exactly: {"reply":"...","coachTip":"...","verdict":"
   let result;try{result=JSON.parse(raw);}catch(e){return res.status(502).json({error:'The debate referee could not score this exchange. Please try again.'});}
   const reply=String(result.reply||'').trim();
   const enoughTurns=completedPlayerTurns>=2;
-  const verdict=judge?(['PLAYER','OPPONENT','CONTINUE'].includes(result.verdict)?result.verdict:'CONTINUE')
+  const verdict=judge?(['PLAYER','OPPONENT'].includes(result.verdict)?result.verdict:(history.filter(t=>t.speaker==='player').length>=history.filter(t=>t.speaker==='opponent').length?'PLAYER':'OPPONENT'))
    :(!enoughTurns?'CONTINUE':(['PLAYER','OPPONENT'].includes(result.verdict)?result.verdict:'CONTINUE'));
   const coachTip=String(result.coachTip||'Add a specific example that supports your chosen position.').trim();
   const reason=String(result.reason||'Both sides are still making their case.').trim();
