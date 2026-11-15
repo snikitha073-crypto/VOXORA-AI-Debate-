@@ -107,6 +107,7 @@ async function send(){
   state.turns++;state.xp+=10;$('feedback').textContent='✦ COACH TIP · '+(d.coachTip||'Support your next point with a specific example.')+' · +10 XP';$('feedback').classList.add('show');
   state.rounds++;if(d.roundWinner==='PLAYER')state.playerScore++;else state.opponentScore++;updateScoreboard();
   if(d.verdict==='PLAYER'||d.verdict==='OPPONENT'){finishDebate(d.verdict,d.reason||'The referee has decided the winner.','The referee has declared a winner.');}
+  else if(state.playerScore>=5||state.opponentScore>=5){state.pendingFinish='First to 5 points — the referee will announce the winner.';}
   $('topXp').textContent=state.xp+' XP';$('statXp').textContent=state.xp;$('statBattles').textContent=state.turns;loadLeaders();
  }catch(e){wait.remove();state.history.pop();$('argument').value=argument;toast(e.message||'Try again.');}
  finally{state.busy=false;$('send').disabled=!state.started;$('send').textContent='SEND ARGUMENT ↗';if(state.pendingFinish){const why=state.pendingFinish;state.pendingFinish=null;requestFinalVerdict(why);}}
