@@ -1,6 +1,6 @@
 [ai]
 required = true
-providers = ["anthropic"]
+providers = ["openai"]
 description = "Powers VOXORA fantasy debate rivals."
 
 [auth]
