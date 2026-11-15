@@ -23,7 +23,7 @@ Difficulty: ${difficulty}. Easy is welcoming; normal is balanced; hard is rigoro
 Reply in 70-120 words. Address the strongest point, point out one assumption or weakness respectfully, give one counterargument, and end with one challenging question. Add a final line exactly formatted "COACH TIP: " plus one practical suggestion for the player's next argument.
 Never insult, threaten, discriminate, sexualise, or encourage dangerous acts. Do not ask for personal information. Never invent statistics or pretend sources are verified. Focus on ideas, respect the player, and do not claim to be human.`;
  try{
-  const result=await ai.generateText({purpose:'voxora-debate-turn',system,prompt:`Previous turns:\n${history.map(t=>(t.speaker==='player'?'PLAYER':r.name.toUpperCase())+': '+t.text).join('\n')}\n\nPLAYER'S ARGUMENT:\n${b.argument.trim()}\n\nRespond as ${r.name}.`,maxTokens:420,signal:AbortSignal.timeout(45000)});
+  const result=await ai.generateText({purpose:'voxora-debate-turn',model:'sonnet',system,prompt:`Previous turns:\n${history.map(t=>(t.speaker==='player'?'PLAYER':r.name.toUpperCase())+': '+t.text).join('\n')}\n\nPLAYER'S ARGUMENT:\n${b.argument.trim()}\n\nRespond as ${r.name}.`,maxTokens:420,signal:AbortSignal.timeout(45000)});
   if(!result.text||result.finishReason==='length') return res.status(502).json({error:'The rival could not finish that reply. Try again.'});
   await db.query('INSERT INTO voxora_debates(user_id,opponent_id,topic_id,turns) VALUES($1,$2,$3,1)',[req.user.id,b.character,b.topic]);
   await db.query("INSERT INTO voxora_activity(user_id,event_type,detail) VALUES($1,'debate','Debated '+$2+' on '+$3)",[req.user.id,r.name,b.topic]);

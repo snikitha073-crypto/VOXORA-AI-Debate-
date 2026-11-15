@@ -1,6 +1,6 @@
 [ai]
 required = true
-description = "Powers VOXORA fantasy debate rivals."
+description = "Powers VOXORA fantasy debate rivals. Configure a supported AI provider in project setup."
 
 [auth]
 enabled = true
@@ -8,12 +8,12 @@ providers = ["email"]
 
 [db.tables.voxora_profiles]
 read = "public"
-write = "own"
+write = "public"
 
 [db.tables.voxora_activity]
-read = "own"
-write = "own"
+read = "public"
+write = "public"
 
 [db.tables.voxora_debates]
-read = "own"
-write = "own"
+read = "public"
+write = "public"
