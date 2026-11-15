@@ -87,8 +87,14 @@ For ordinary turns, include roundWinner in the JSON as PLAYER or OPPONENT to rec
   const reason=String(result.reason||'Both sides are still making their case.').trim();
   if(!reply)return res.status(502).json({error:'The rival could not finish that reply. Try again.'});
   if(!opening){
-   await db.query('INSERT INTO voxora_debates(user_id,opponent_id,topic_id,turns) VALUES($1,$2,$3,1)',[req.user.id,b.character,b.topic]);
-   await db.query("INSERT INTO voxora_activity(user_id,event_type,detail) VALUES($1,'debate','Debated ' || $2::text || ' on ' || $3::text)",[req.user.id,r.name,b.topic]);
+   const prior=Array.isArray(b.priorRoundResults)?b.priorRoundResults:[];
+   const current=roundWinner==='OPPONENT'?'OPPONENT':'PLAYER';
+   const playerWins=prior.filter(x=>x==='PLAYER').length+(current==='PLAYER'?1:0);
+   const opponentWins=prior.filter(x=>x==='OPPONENT').length+(current==='OPPONENT'?1:0);
+   if(prior.length>=1&&playerWins>opponentWins){
+    await db.query('INSERT INTO voxora_debates(user_id,opponent_id,topic_id,turns) VALUES($1,$2,$3,1)',[req.user.id,b.character,b.topic]);
+    await db.query("INSERT INTO voxora_activity(user_id,event_type,detail) VALUES($1,'debate','Earned XP by winning a scoring set against ' || $2::text)",[req.user.id,r.name]);
+   }
   }
   return res.json({reply,character:r.name,role:r.role,playerPosition,opponentPosition,coachTip,roundWinner,verdict,reason});
  }catch(e){
