@@ -26,6 +26,11 @@ Users can participate in debates, track their progress, earn experience points, 
 The application is built and hosted using Hatchable. Add the exact frontend, backend, database, and AI technologies here once confirmed.
 
 ## 🌍 Live Demo
+## 🎬 Project Demo
+
+[Watch the VOXORA Demo](public/voxora-demo.mp4)
+
+Live Application: https://debateverse.hatchable.site
 
 Try VOXORA here:
 
