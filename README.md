@@ -28,7 +28,9 @@ The application is built and hosted using Hatchable. Add the exact frontend, bac
 ## 🌍 Live Demo
 ## 🎬 Project Demo
 
-[Watch the VOXORA Demo](public/voxora-demo.mp4)
+[▶ Watch VOXORA Demo](public/voxora-demo.mp4)
+
+🌐 Live Application: https://debateverse.hatchable.site
 
 Live Application: https://debateverse.hatchable.site
 
