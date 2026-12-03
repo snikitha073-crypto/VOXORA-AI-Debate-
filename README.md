@@ -20,7 +20,6 @@ Users can participate in debates, track their progress, earn experience points, 
 - 📊 Leaderboard and league rankings
 - 👤 User profiles and debate history
 - 🔐 User authentication
-- 👑 Owner dashboard
 
 ## 🛠️ Technology
 
